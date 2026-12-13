@@ -29,7 +29,7 @@
 ## Features
 
 - **비동기 무손실 캡처**: 비차단 링 버퍼 큐와 백그라운드 워커를 통해 프록시 요청 지연 없이 사용량 로그 영속화.
-- **다차원 토큰 집계**: Provider, Endpoint, Model, 상태(성공/실패), 일자별 요청 수 및 토큰 소비 통계 실시간 집계.
+- **다차원 토큰 집계**: Provider, Endpoint, Model, 클라이언트 API 키, 상태(성공/실패), 일자별 요청 수 및 토큰 소비 통계 실시간 집계.
 - **커서 기반 요청 로그 조회**: 역순 커서 페이지네이션 및 고성능 상위 K개 정렬 알고리즘 적용.
 - **모던 반응형 대시보드**: React 19 및 Radix UI 기반의 정밀한 날짜 범위 선택기, 필터링, 반응형 테이블 레이아웃.
 - **다국어 UI**: 영어, 한국어, 중국어 간체를 지원합니다. 기본으로 CLIProxyAPI 콘솔 언어를 따르며, 대시보드 헤더의 언어 메뉴에서 바꿀 수 있습니다([Language](#language) 참고).
@@ -108,7 +108,9 @@ Linux 빌드는 glibc 2.36 이하(공식 Debian bookworm 이미지)가 필요합
 
 사용량 기록은 `usage.jsonl`(로테이션 시 `.1`, `.2`, ...)에 저장되며, 디렉터리는 호스트 프로세스의 `USAGE_AUDIT_DATA_DIR` 환경변수 → 호스트 `config.yaml`의 `plugins.configs.usage-audit.data_dir` → 사용자별 기본 경로 순으로 정해집니다. 기본 경로는 `<user-config-dir>/cliproxyapi/usage-audit`를 씁니다(Linux `~/.config/cliproxyapi/usage-audit`, macOS `~/Library/Application Support/cliproxyapi/usage-audit`, Windows `%AppData%\cliproxyapi\usage-audit`). **별도 설정은 필요 없습니다.** 같은 플러그인 설정에 `strict_decoding: true`를 넣으면 엄격한 레코드 디코딩을 켭니다. 모두 사용할 수 없으면 저장소 없이 동작하며 로그를 남깁니다. 이전 빌드는 고정된 `/var/lib/homelab/...` 경로가 기본값이었으니, 기존 디렉터리를 계속 쓰려면 `USAGE_AUDIT_DATA_DIR`을 지정하세요.
 
-기록에는 토큰 수, 시간, 공급자·모델 이름, 고정된 자격 증명 인덱스만 남습니다. 클라이언트 API 키, 호스트의 사용량 `source`(업스트림 API 키나 계정 이메일일 수 있음), 프롬프트, 응답은 저장하지 않습니다. 0.6.2부터는 로그를 열 때 이전 버전이 남긴 `api_key_id`, `source` 필드도 지웁니다.
+상단 **API 키** 필터를 선택하면 대시보드 전체가 해당 키의 사용량, 추이, 요청 기록만 표시합니다. **상세 집계 → API 키**에서 클라이언트 키별 요청 수, 실패 수, 토큰 합계를 봅니다. 최근 요청의 상세 창에도 같은 키 ID가 표시됩니다. ID는 데이터 디렉터리별로 생성한 비밀값으로 계산합니다. 이전 기록이나 키 정보가 없는 요청은 **미확인**으로 묶입니다. 이전과 같은 ID를 유지하려면 데이터 이전 시 `.client-key-hmac`도 안전하게 옮기세요.
+
+클라이언트 API 키 원문, 호스트의 사용량 `source`(업스트림 API 키나 계정 이메일일 수 있음), 프롬프트, 응답은 저장하지 않습니다. 0.6.2부터는 로그를 열 때 이전 버전이 남긴 `api_key_id`, `source` 필드도 지웁니다.
 
 ### 릴리스
 

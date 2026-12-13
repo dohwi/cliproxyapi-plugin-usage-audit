@@ -63,6 +63,8 @@ type LogRecord struct {
 	Alias string `json:"alias,omitempty"`
 	// APIKeyID is retained for legacy decoding only. Append always clears it.
 	APIKeyID string `json:"api_key_id,omitempty"`
+	// ClientKeyTag is a local HMAC tag, never the client API key or a fragment of it.
+	ClientKeyTag string `json:"client_key_tag,omitempty"`
 	// SessionID identifies the client session.
 	SessionID string `json:"session_id,omitempty"`
 	// ParentSessionID identifies the parent session in a hierarchy.
@@ -559,6 +561,7 @@ func (s *Store) internRecordLocked(r *LogRecord) {
 	in(&r.ExecutorType)
 	in(&r.Model)
 	in(&r.Alias)
+	in(&r.ClientKeyTag)
 	in(&r.AuthIndex)
 	in(&r.AuthType)
 	in(&r.ReasoningEffort)
@@ -662,6 +665,7 @@ func internRecordStrings(recs []LogRecord) {
 		in(&r.ExecutorType)
 		in(&r.Model)
 		in(&r.Alias)
+		in(&r.ClientKeyTag)
 		in(&r.SessionID)
 		in(&r.ParentSessionID)
 		in(&r.AuthIndex)
@@ -806,6 +810,8 @@ type FilterOptions struct {
 	// the by_endpoint aggregation key derivation in the summary handler.
 	Endpoint  string
 	AuthIndex string
+	// ClientKeyTag is the pseudonymous client ID; "unknown" selects untagged records.
+	ClientKeyTag string `json:",omitempty"`
 }
 
 // FilterRecords filters records and returns matching records in newest-first (descending) order.
@@ -866,6 +872,15 @@ func MatchRecord(r *LogRecord, opts *FilterOptions) bool {
 	if opts.AuthIndex != "" && r.AuthIndex != opts.AuthIndex {
 		return false
 	}
+	if opts.ClientKeyTag != "" {
+		tag := r.ClientKeyTag
+		if tag == "" {
+			tag = "unknown"
+		}
+		if tag != opts.ClientKeyTag {
+			return false
+		}
+	}
 	if opts.Status == "success" && r.Failed {
 		return false
 	}
@@ -887,7 +902,7 @@ func normalizeLikeDecode(r LogRecord) (LogRecord, bool) {
 		return r, false
 	}
 	r.T, r.RequestedAt = r.T.Round(0).UTC(), r.RequestedAt.Round(0).UTC()
-	for _, p := range []*string{&r.Provider, &r.ExecutorType, &r.Model, &r.Alias, &r.APIKeyID, &r.SessionID,
+	for _, p := range []*string{&r.Provider, &r.ExecutorType, &r.Model, &r.Alias, &r.APIKeyID, &r.ClientKeyTag, &r.SessionID,
 		&r.ParentSessionID, &r.AuthIndex, &r.AuthType, &r.Source, &r.ReasoningEffort, &r.ServiceTier,
 		&r.EffectiveServiceTier, &r.ResponseServiceTier} {
 		*p = validUTF8Like(*p)

@@ -122,6 +122,7 @@ function buildTableConfigs(): TableViewProps[] {
     {mountId:'providerAggTableMount',tableId:'providerAggTable',bodyId:'providerAggBody',label:t('tbl.provider'),wrapperClass:'usage-table-scroll breakdown-table-wrap',headers:AGG_HEADERS,rows:loadingAggRows()},
     {mountId:'endpointAggTableMount',tableId:'endpointAggTable',bodyId:'endpointAggBody',label:t('tbl.endpoint'),wrapperClass:'usage-table-scroll breakdown-table-wrap',headers:ENDPOINT_HEADERS,rows:loadingAggRows()},
     {mountId:'modelAggTableMount',tableId:'modelAggTable',bodyId:'modelAggBody',label:t('tbl.model'),wrapperClass:'usage-table-scroll breakdown-table-wrap',headers:MODEL_HEADERS,rows:loadingAggRows()},
+    {mountId:'apiKeyAggTableMount',tableId:'apiKeyAggTable',bodyId:'apiKeyAggBody',label:t('tbl.apiKey'),wrapperClass:'usage-table-scroll breakdown-table-wrap',headers:[{text:t('th.apiKey')},...AGG_HEADERS.slice(1)],rows:loadingAggRows()},
     {mountId:'recordsTableMount',tableId:'recordsTable',bodyId:'recordsBody',label:t('tbl.records'),wrapperClass:'usage-table-scroll table-responsive',headers:RECORD_HEADERS,rows:loadingRecordRows(),tableClass:'records-table'},
   ];
 }

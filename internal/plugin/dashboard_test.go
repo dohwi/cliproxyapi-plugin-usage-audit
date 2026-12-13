@@ -1059,7 +1059,7 @@ func TestUsageSelectOptionPopulationNodeContract(t *testing.T) {
 const vm=require('vm');
 const script=require('fs').readFileSync(process.argv[1],'utf8');
 function node(tag){const n={tagName:tag.toUpperCase(),children:[],style:{},dataset:{},setCustomValidity(){},classList:{add(){},remove(){},toggle(){}},appendChild(c){this.children.push(c);this.firstChild=this.children[0]||null;return c;},replaceChildren(){this.children=[];this.firstChild=null;},addEventListener(){},setAttribute(){},getAttribute(){return null;}};Object.defineProperty(n,'selectedOptions',{get(){return this.children.filter(o=>o.value===(this.value||''))}});Object.defineProperty(n,'textContent',{get(){return this._text||''},set(v){this._text=String(v)}});return n;}
-const ids={filterProvider:node('select'),filterEndpoint:node('select'),filterModel:node('select'),filterStatus:node('select')};
+const ids={filterProvider:node('select'),filterEndpoint:node('select'),filterModel:node('select'),filterApiKey:node('select'),filterStatus:node('select')};
 const document={hidden:false,activeElement:null,addEventListener(){},createElement:node,getElementById(id){return ids[id]||node('div')},querySelectorAll(){return[]}};
 const ctx={document,window:{addEventListener(){}},console,Math,Number,String,Array,Object,Date,Intl,isNaN,setTimeout(){return 1},clearTimeout(){},AbortController:function(){this.signal={addEventListener(){},removeEventListener(){}};this.abort=function(){};}};
 // Exercise option/query helpers without starting live network initialization in this DOM mock.
@@ -1078,12 +1078,19 @@ assert(ids.filterProvider.children.filter(o=>o.value==='zeta').length===1,'dedup
 assert(ids.filterProvider.children[1].textContent==='<img src=x onerror=alert(1)>','XSS stays text');
 assert(ids.filterEndpoint.children.map(o=>o.value).join(',')===',direct,warp2','endpoint sorted');
 assert(ids.filterModel.children.map(o=>o.value).join(',')===',m1,m2','model sorted');
+ctx.extractFilterOptions({by_api_key:[{key:'ClientTest01'},{key:'unknown'},{key:'not a tag'}]}, {records:[{client_key_tag:'ClientTest01'},{client_key_tag:'ClientTest02'}]});
+assert(ids.filterApiKey.children.map(o=>o.value).join(',')===',ClientTest01,ClientTest02,unknown','only valid, distinct tags');
+assert(ids.filterApiKey.children[3].textContent==='미확인','localized unknown key');
+const all=ctx.snapshotFilterKey();ctx.state.clientKeyTag='ClientTest01';
+assert(all!==ctx.snapshotFilterKey(),'key-specific snapshot');
+for(const records of [false,true]) assert(ctx.buildQueryString(records).includes('client_key_tag=ClientTest01'),'tag filter query');
+ctx.extractFilterOptions({by_api_key:[]},null);assert(ids.filterApiKey.value==='ClientTest01','retain selection on empty results');
 let changes=0;ctx.applyFilters=function(){changes++};const field=node('select');field.addEventListener=function(type,fn){if(type==='change')fn()};field.addEventListener('change',ctx.applyFilters);assert(changes===1,'change applies immediately');
 ids.filterModel.value='m2';ctx.updateSelectTitle(ids.filterModel);assert(ids.filterModel.title==='m2','changed selection tooltip');
 ids.filterStatus.children=[{value:'',textContent:'전체'},{value:'failed',textContent:'실패만'}];ids.filterStatus.value='failed';ctx.updateSelectTitle(ids.filterStatus);assert(ids.filterStatus.title==='실패만','status uses label not value');
 let resetPreset='';ctx.setPreset=function(p){resetPreset=p};ctx.resetFilters();
 for(const field of Object.values(ids)){assert(field.value==='','reset value');assert(field.title==='전체','reset tooltip')}
-assert(ctx.state.provider==='' && ctx.state.endpoint==='' && ctx.state.model==='' && ctx.state.status==='','reset state');assert(resetPreset==='today','reset date preset unchanged');
+assert(ctx.state.provider==='' && ctx.state.endpoint==='' && ctx.state.model==='' && ctx.state.clientKeyTag==='' && ctx.state.status==='','reset state');assert(resetPreset==='today','reset date preset unchanged');
 console.log('OK_NATIVE_SELECTS');`
 	// The dashboard script is passed by file: a Windows command line is limited to ~32K.
 	scriptFile := filepath.Join(t.TempDir(), "dashboard.js")
@@ -1352,7 +1359,7 @@ func TestDashboardUsesExportedDohwiUIFilterControls(t *testing.T) {
 		}
 	}
 	// Legacy native selects remain as the state source for filter backend queries.
-	for _, id := range []string{"filterProvider", "filterEndpoint", "filterModel", "filterStatus"} {
+	for _, id := range []string{"filterProvider", "filterEndpoint", "filterModel", "filterApiKey", "filterStatus"} {
 		if !regexp.MustCompile(`<select id="` + id + `" class="select compact-select"`).MatchString(body) {
 			t.Errorf("native select %s must remain as hidden state holder", id)
 		}
@@ -1401,7 +1408,7 @@ func TestDashboardResponsiveDensity(t *testing.T) {
 
 func TestDashboardFluidNativeFilters(t *testing.T) {
 	body := plugin.DashboardHTML
-	for _, required := range []string{".filter-fields-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr) 86px;", ".filter-field { position: relative; width: 100%; min-width: 0; display: grid; gap: 5px; }", ".compact-select { width: 100%; min-width: 0;", "text-align: left; text-align-last: left;", ".active-filter-badge {\n    width: 100%;\n    max-width: 100%;\n    height: 24px;\n    overflow: auto;"} {
+	for _, required := range []string{".filter-fields-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(160px, 1fr) minmax(0, 0.8fr) 86px;", ".filter-field { position: relative; width: 100%; min-width: 0; display: grid; gap: 5px; }", ".compact-select { width: 100%; min-width: 0;", "text-align: left; text-align-last: left;", ".active-filter-badge {\n    width: 100%;\n    max-width: 100%;\n    height: 24px;\n    overflow: auto;"} {
 		if !strings.Contains(body, required) {
 			t.Errorf("missing current layout contract %q", required)
 		}

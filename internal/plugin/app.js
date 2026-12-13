@@ -35,6 +35,7 @@ var I18N = {
     'filter.providerAria': 'Provider 필터',
     'filter.endpointAria': 'Endpoint 필터',
     'filter.modelAria': 'Model 필터',
+    'filter.apiKeyAria': '클라이언트 API 키 필터',
     'filter.status': '상태',
     'filter.statusAria': '상태 필터',
     'filter.reset': '초기화',
@@ -137,6 +138,11 @@ var I18N = {
     'lbl.provider': '제공자',
     'lbl.endpoint': '엔드포인트',
     'lbl.model': '모델',
+    'lbl.apiKey': 'API 키',
+    'th.apiKey': '키 ID',
+    'tbl.apiKey': '클라이언트 API 키별 상세 집계',
+    'apiKey.unknown': '미확인',
+    'dlg.clientKey': '클라이언트 키 ID',
     'th.requests': '요청',
     'th.failed': '실패',
     'th.tokens': '토큰',
@@ -234,6 +240,7 @@ var I18N = {
     'filter.providerAria': 'Provider filter',
     'filter.endpointAria': 'Endpoint filter',
     'filter.modelAria': 'Model filter',
+    'filter.apiKeyAria': 'Client API key filter',
     'filter.status': 'Status',
     'filter.statusAria': 'Status filter',
     'filter.reset': 'Reset',
@@ -336,6 +343,11 @@ var I18N = {
     'lbl.provider': 'Provider',
     'lbl.endpoint': 'Endpoint',
     'lbl.model': 'Model',
+    'lbl.apiKey': 'API key',
+    'th.apiKey': 'Key ID',
+    'tbl.apiKey': 'Client API key breakdown',
+    'apiKey.unknown': 'Unknown',
+    'dlg.clientKey': 'Client key ID',
     'th.requests': 'Requests',
     'th.failed': 'Failed',
     'th.tokens': 'Tokens',
@@ -434,6 +446,7 @@ var I18N = {
     'filter.providerAria': '提供商筛选',
     'filter.endpointAria': '端点筛选',
     'filter.modelAria': '模型筛选',
+    'filter.apiKeyAria': '客户端 API 密钥筛选',
     'filter.status': '状态',
     'filter.statusAria': '状态筛选',
     'filter.reset': '重置',
@@ -536,6 +549,11 @@ var I18N = {
     'lbl.provider': '提供商',
     'lbl.endpoint': '端点',
     'lbl.model': '模型',
+    'lbl.apiKey': 'API 密钥',
+    'th.apiKey': '密钥 ID',
+    'tbl.apiKey': '客户端 API 密钥明细统计',
+    'apiKey.unknown': '未知',
+    'dlg.clientKey': '客户端密钥 ID',
     'th.requests': '请求',
     'th.failed': '失败',
     'th.tokens': 'Token',
@@ -828,7 +846,7 @@ function setLanguage(lang) {
   if (typeof window !== 'undefined' && window.renderDashboardLanguage) window.renderDashboardLanguage();
   // Re-derive everything that was built from translated text.
   extractFilterOptions(null, null);
-  [DOM.filterProvider, DOM.filterEndpoint, DOM.filterModel, DOM.filterStatus].forEach(function(field) { if (field) updateSelectTitle(field); });
+  [DOM.filterProvider, DOM.filterEndpoint, DOM.filterModel, DOM.filterApiKey, DOM.filterStatus].forEach(function(field) { if (field) updateSelectTitle(field); });
   updateActiveFilterBadge();
   if (lastSummaryData) renderSummary(lastSummaryData);
   if (state.hasLoadedData) paintRecords();
@@ -944,11 +962,13 @@ function initThemeControls() {
 // State management
 var state = {
   currentPreset: 'today',
+  apiKeyPage: 0,
   fromRFC3339: '',
   toRFC3339: '',
   provider: '',
   endpoint: '',
   model: '',
+  clientKeyTag: '',
   status: '',
   cursor: null,
   hasMore: false,
@@ -1103,6 +1123,7 @@ function switchTab(targetId, btn) {
   }
   panes.forEach(function(pane) { pane.classList.toggle('active', pane.id === targetId); });
   tabs.forEach(function(t) { var selected = t === btn; t.classList.toggle('active', selected); t.setAttribute('aria-selected', selected ? 'true' : 'false'); t.setAttribute('data-state', selected ? 'active' : 'inactive'); t.tabIndex = selected ? 0 : -1; });
+  if (targetId === 'tab-api-key' && lastSummaryData) renderAPIKeyBreakdown();
   if (btn) btn.focus();
 }
 function computePresetDates(preset) {
@@ -1148,6 +1169,14 @@ function setFilterValidation(message) {
 var knownProviders = {};
 var knownEndpoints = {};
 var knownModels = {};
+var knownApiKeys = Object.create(null);
+
+function formatClientKeyTag(tag) {
+  return tag === 'unknown' ? t('apiKey.unknown') : tag;
+}
+function addClientKeyTag(tag) {
+  if (tag === 'unknown' || (typeof tag === 'string' && /^[A-Za-z0-9_-]{12}$/.test(tag))) knownApiKeys[tag] = true;
+}
 
 function addKnownOption(knownMap, value) {
   if (value === null || value === undefined) return;
@@ -1193,6 +1222,9 @@ function extractFilterOptions(summaryData, recordsData) {
       var list = summaryData[pair[0]];
       if (Array.isArray(list)) list.forEach(function(item) { addKnownOption(pair[1], item && (item.key || item.name)); });
     });
+    if (Array.isArray(summaryData.by_api_key)) summaryData.by_api_key.forEach(function(item) {
+      if (item) addClientKeyTag(item.key);
+    });
     if (Array.isArray(summaryData.summary)) summaryData.summary.forEach(function(item) {
       if (!item) return;
       addKnownOption(knownProviders, item.provider);
@@ -1210,6 +1242,7 @@ function extractFilterOptions(summaryData, recordsData) {
   var recs = Array.isArray(recordsData) ? recordsData : (recordsData && Array.isArray(recordsData.records) ? recordsData.records : []);
   recs.forEach(function(record) {
     if (!record) return;
+    addClientKeyTag(record.client_key_tag || 'unknown');
     addKnownOption(knownProviders, record.provider || record.Provider);
     addKnownOption(knownEndpoints, record.endpoint || record.executor_type || record.ExecutorType || record.source || record.Source);
     addKnownOption(knownModels, record.model || record.Model || record.alias || record.Alias);
@@ -1217,6 +1250,7 @@ function extractFilterOptions(summaryData, recordsData) {
   populateSelectOptions(DOM.filterProvider || document.getElementById('filterProvider'), knownProviders, t('all'), state.provider, formatProvider);
   populateSelectOptions(DOM.filterEndpoint || document.getElementById('filterEndpoint'), knownEndpoints, t('all'), state.endpoint);
   populateSelectOptions(DOM.filterModel || document.getElementById('filterModel'), knownModels, t('all'), state.model);
+  populateSelectOptions(DOM.filterApiKey || document.getElementById('filterApiKey'), knownApiKeys, t('all'), state.clientKeyTag, formatClientKeyTag);
 }
 
 function updateActiveFilterBadge() {
@@ -1227,6 +1261,7 @@ function updateActiveFilterBadge() {
   if (state.provider) conditions.push('Provider: ' + state.provider);
   if (state.endpoint) conditions.push('Endpoint: ' + state.endpoint);
   if (state.model) conditions.push('Model: ' + state.model);
+  if (state.clientKeyTag) conditions.push(t('lbl.apiKey') + ': ' + formatClientKeyTag(state.clientKeyTag));
   if (state.status) conditions.push(state.status === 'failed' ? t('status.failed') : t('status.success'));
   var active = conditions.length > 0;
   var description = conditions.length ? conditions.join(' · ') : t('filter.default');
@@ -1243,12 +1278,13 @@ function applyFilters() {
     state.fromRFC3339 = new Date(Number(sParts[0]), Number(sParts[1])-1, Number(sParts[2])).toISOString();
     state.toRFC3339 = new Date(Number(eParts[0]), Number(eParts[1])-1, Number(eParts[2]), 23, 59, 59, 999).toISOString();
   }
+  state.clientKeyTag = (DOM.filterApiKey || document.getElementById('filterApiKey')).value;
   state.provider = (DOM.filterProvider || document.getElementById('filterProvider')).value; state.endpoint = (DOM.filterEndpoint || document.getElementById('filterEndpoint')).value; state.model = (DOM.filterModel || document.getElementById('filterModel')).value; state.status = (DOM.filterStatus || document.getElementById('filterStatus')).value;
   state.recordsExpanded = false; updateActiveFilterBadge(); loadData(false);
 }
 function resetFilters() {
-  [DOM.filterProvider || document.getElementById('filterProvider'), DOM.filterEndpoint || document.getElementById('filterEndpoint'), DOM.filterModel || document.getElementById('filterModel'), DOM.filterStatus || document.getElementById('filterStatus'), DOM.filterFromDate || document.getElementById('filterFromDate'), DOM.filterToDate || document.getElementById('filterToDate')].forEach(function(input) { input.value = ''; if (input.tagName === 'SELECT') updateSelectTitle(input); });
-  state.provider = ''; state.endpoint = ''; state.model = ''; state.status = ''; setFilterValidation(''); updateActiveFilterBadge(); setPreset('today');
+  [DOM.filterProvider || document.getElementById('filterProvider'), DOM.filterEndpoint || document.getElementById('filterEndpoint'), DOM.filterModel || document.getElementById('filterModel'), DOM.filterApiKey || document.getElementById('filterApiKey'), DOM.filterStatus || document.getElementById('filterStatus'), DOM.filterFromDate || document.getElementById('filterFromDate'), DOM.filterToDate || document.getElementById('filterToDate')].forEach(function(input) { input.value = ''; if (input.tagName === 'SELECT') updateSelectTitle(input); });
+  state.provider = ''; state.endpoint = ''; state.model = ''; state.clientKeyTag = ''; state.status = ''; setFilterValidation(''); updateActiveFilterBadge(); setPreset('today');
 }
 function buildQueryString(isRecords, cursor) {
   var params = [];
@@ -1256,6 +1292,7 @@ function buildQueryString(isRecords, cursor) {
   if (state.toRFC3339) params.push('to=' + encodeURIComponent(state.toRFC3339));
   if (state.provider) params.push('provider=' + encodeURIComponent(state.provider));
   if (state.model) params.push('model=' + encodeURIComponent(state.model));
+  if (state.clientKeyTag) params.push('client_key_tag=' + encodeURIComponent(state.clientKeyTag));
   if (state.status) params.push('status=' + encodeURIComponent(state.status));
   if (state.endpoint) params.push('endpoint=' + encodeURIComponent(state.endpoint));
   if (!isRecords) {
@@ -1286,14 +1323,14 @@ function apiErrorText(parsed, fallback) {
 function safeErrorMessage(response) { return response.text().then(function(text) { var fallback = t('err.http', { s: response.status }); if (!text) return fallback; try { var parsed = JSON.parse(text); text = apiErrorText(parsed, fallback); } catch (_) {} return String(text).replace(/\s+/g, ' ').slice(0, 300) || fallback; }); }
 // Snapshot comparison is only performed for a repeated server query. Filter-driven
 // queries reset the baseline, so a UI rerender never looks like a data change.
-function snapshotFilterKey() { return [state.currentPreset,state.fromRFC3339,state.toRFC3339,state.provider,state.endpoint,state.model,state.status].join('|'); }
+function snapshotFilterKey() { return [state.currentPreset,state.fromRFC3339,state.toRFC3339,state.provider,state.endpoint,state.model,state.clientKeyTag,state.status].join('|'); }
 function makeUsageSnapshot(summary, records) {
   var snap={ values:{}, rows:{} };
   if (summary) {
     var hasTotal=typeof summary.total_count==='number', total=hasTotal?summary.total_count:0, failures=0, tokens=0, input=0, fresh=0, output=0, reasoning=0, cached=0;
     (Array.isArray(summary.summary)?summary.summary:[]).forEach(function(item){item=item||{}; failures+=Number(item.failures)||0;tokens+=Number(item.total_tokens)||0;input+=Number(item.input_tokens)||0;fresh+=Number(item.fresh_input_tokens)||0;output+=Number(item.output_tokens)||0;reasoning+=Number(item.reasoning_tokens)||0;cached+=Number(item.cached_tokens)||0; if(!hasTotal)total+=Number(item.requests)||0;});
     snap.values={ requests:total, failures:failures, tokens:tokens, input:input, fresh:fresh, output:output, reasoning:reasoning, cached:cached };
-    [['provider',summary.by_provider],['endpoint',summary.by_endpoint],['model',summary.by_model]].forEach(function(pair){(Array.isArray(pair[1])?pair[1]:[]).forEach(function(row){row=row||{};var rawKey=String(row.key||row[pair[0]]||row.name||row.endpoint||row.source||row.executor_type||''); if(!rawKey) return; var key=pair[0]+':'+rawKey;snap.rows[key]={requests:Number(row.requests||row.count)||0,failures:Number(row.failures)||0,tokens:Number(row.total_tokens)||0};});});
+    [['provider',summary.by_provider],['endpoint',summary.by_endpoint],['model',summary.by_model],['apiKey',summary.by_api_key]].forEach(function(pair){(Array.isArray(pair[1])?pair[1]:[]).forEach(function(row){row=row||{};var rawKey=String(row.key||row[pair[0]]||row.name||row.endpoint||row.source||row.executor_type||''); if(!rawKey) return; var key=pair[0]+':'+rawKey;snap.rows[key]={requests:Number(row.requests||row.count)||0,failures:Number(row.failures)||0,tokens:Number(row.total_tokens)||0};});});
   }
   (Array.isArray(records)?records:(records&&records.records)||[]).forEach(function(row,index){row=row||{};var key=String(row.id||row.request_id||row.requested_at||row.t||row.Timestamp||index);snap.rows['record:'+key]=!!(row.failed||row.Failed);}); return snap;
 }
@@ -1614,6 +1651,7 @@ function loadData(appendRecords, forceReplace) {
 // NEVER calculate total_tokens from the displayed component fields.
 function renderSummary(data) {
   if (!data) return;
+  if (state.snapshotFilterKey !== snapshotFilterKey()) state.apiKeyPage = 0;
   lastSummaryData = data;
 
   var totalCount = (typeof data.total_count === 'number') ? data.total_count : 0;
@@ -1874,6 +1912,35 @@ function renderChartFromDaily(dailyMap) {
   if (focusedBar) focusedBar.focus({ preventScroll: true });
   closeDailyChartTooltip(); if (tooltip) tooltip.hidden = true;
 }
+function updateBreakdownTable(mount, rows) {
+  var cells = rows.map(function(r) {
+    var changes=state.pendingChanges&&state.pendingChanges.rows;
+    function cell(text,className,field,label) { var key=r.rawKey+':'+field;return {text:text,className:className,title:field?null:String(r.name),changeKey:field?key:null,tone:field&&changes&&changes[key]||null,label:label}; }
+    return {key:r.rawKey,cells:[cell(String(r.name),'cell-ellipsis',null),cell(formatExactNumber(r.requests),'text-right','requests',t('th.requests')),cell(formatExactNumber(r.failures),'text-right','failures',t('th.failed')),cell(formatExactNumber(r.tokens),'text-right','tokens',t('th.tokens'))]};
+  });
+  if (window.renderDohwiTable) window.renderDohwiTable(mount, cells, t('empty.data'));
+  else (window.pendingDohwiTableUpdates = window.pendingDohwiTableUpdates || []).push([mount, cells, t('empty.data')]);
+}
+// Client keys are independent of upstream auth_index. Render only the visible
+// page: the number of distinct clients can be much larger than the model list.
+function renderAPIKeyBreakdown() {
+  var data = lastSummaryData && lastSummaryData.by_api_key;
+  document.getElementById('apiKeyLimit').hidden = data !== null;
+  document.getElementById('apiKeyAggTableMount').hidden = data === null;
+  var keys = Array.isArray(data) ? data.slice().sort(function(a,b) { return b.requests - a.requests; }) : [];
+  var size = 20, pages = Math.max(1, Math.ceil(keys.length / size));
+  state.apiKeyPage = Math.max(0, Math.min(state.apiKeyPage, pages - 1));
+  var start = state.apiKeyPage * size;
+  var rows = keys.slice(start, start + size).map(function(item) {
+    return { rawKey: 'apiKey:' + item.key, name: formatClientKeyTag(item.key),
+      requests: item.requests, failures: item.failures, tokens: item.total_tokens };
+  });
+  updateBreakdownTable('apiKeyAggTableMount', rows);
+  document.getElementById('apiKeyPager').hidden = pages === 1;
+  document.getElementById('apiKeyPage').textContent = (state.apiKeyPage + 1) + ' / ' + pages;
+  document.getElementById('apiKeyPrev').disabled = state.apiKeyPage === 0;
+  document.getElementById('apiKeyNext').disabled = state.apiKeyPage === pages - 1;
+}
 function renderBreakdowns(data) {
   var section = DOM.breakdownSection || document.getElementById('breakdownSection'); section.classList.remove('is-hidden');
   function buildRows(source, isArray, nameKey, category) {
@@ -1881,15 +1948,10 @@ function renderBreakdowns(data) {
     else Object.keys(source).forEach(function(key) { list.push({ rawKey:category+':'+String(key), name:category==='provider' ? formatProvider(key) : key, requests:source[key].requests, failures:source[key].failures, tokens:source[key].tokens }); });
     return list.sort(function(a,b) { return b.requests-a.requests; });
   }
-  function toTableRows(rows) {
-    return rows.slice(0,10).map(function(r) {
-      var changes=state.pendingChanges&&state.pendingChanges.rows;
-      function cell(text,className,field,label) { var key=r.rawKey+':'+field;return {text:text,className:className,title:field?null:String(r.name),changeKey:field?key:null,tone:field&&changes&&changes[key]||null,label:label}; }
-      return {key:r.rawKey,cells:[cell(String(r.name),'cell-ellipsis',null),cell(formatExactNumber(r.requests),'text-right','requests',t('th.requests')),cell(formatExactNumber(r.failures),'text-right','failures',t('th.failed')),cell(formatExactNumber(r.tokens),'text-right','tokens',t('th.tokens'))]};
-    });
-  }
-  var tableUpdates=[['providerAggTableMount',toTableRows(buildRows(data.providers,data.hasByProvider,'provider','provider')),t('empty.data')],['endpointAggTableMount',toTableRows(buildRows(data.endpoints,data.hasByEndpoint,'endpoint','endpoint')),t('empty.data')],['modelAggTableMount',toTableRows(buildRows(data.models,data.hasByModel,'model','model')),t('empty.data')]];
-  if(window.renderDohwiTable)tableUpdates.forEach(function(update){window.renderDohwiTable(update[0],update[1],update[2]);});else window.pendingDohwiTableUpdates=(window.pendingDohwiTableUpdates||[]).concat(tableUpdates);
+  updateBreakdownTable('providerAggTableMount', buildRows(data.providers, data.hasByProvider, 'provider', 'provider').slice(0,10));
+  updateBreakdownTable('endpointAggTableMount', buildRows(data.endpoints, data.hasByEndpoint, 'endpoint', 'endpoint').slice(0,10));
+  updateBreakdownTable('modelAggTableMount', buildRows(data.models, data.hasByModel, 'model', 'model').slice(0,10));
+  if (document.getElementById('tab-api-key').classList.contains('active')) renderAPIKeyBreakdown();
   if(state.pendingChanges&&Object.keys(state.pendingChanges.rows||{}).length)applyPanelPulse(section);
 }
 // Render Records & Pagination (20 records limit, dohwi-ui Table primitives)
@@ -2272,7 +2334,9 @@ function renderRecordDetailBody(rec) {
   body.replaceChildren();
   var grid=document.createElement('div');
   grid.className='detail-grid';
-  grid.appendChild(detailSection(t('dlg.basic'),[detailRow(t('dlg.time'),formatDateTime(rawT),'detail-val-time',String(rawT||'-')),detailRow(t('dlg.status'),failed?t('rec.failed'):t('rec.success')),detailRow(t('dlg.failureStatus'),String(rec.failure_status||'-')),detailRow(t('lbl.provider'),displayProv+(rawProv!==displayProv?' ('+String(rawProv)+')':'')),detailRow(t('lbl.model'),String(model)),detailRow(t('dlg.alias'),String(alias)),detailThinkingRow(rec),detailTierRow(rec),detailRow(t('dlg.endpointSource'),String(endpoint))]));
+  var basic = detailSection(t('dlg.basic'),[detailRow(t('dlg.time'),formatDateTime(rawT),'detail-val-time',String(rawT||'-')),detailRow(t('dlg.status'),failed?t('rec.failed'):t('rec.success')),detailRow(t('dlg.failureStatus'),String(rec.failure_status||'-')),detailRow(t('lbl.provider'),displayProv+(rawProv!==displayProv?' ('+String(rawProv)+')':'')),detailRow(t('lbl.model'),String(model)),detailRow(t('dlg.alias'),String(alias)),detailThinkingRow(rec),detailTierRow(rec),detailRow(t('dlg.endpointSource'),String(endpoint))]);
+  if (rec.client_key_tag) basic.appendChild(detailRow(t('dlg.clientKey'), rec.client_key_tag, 'detail-val-mono'));
+  grid.appendChild(basic);
   grid.appendChild(detailSection(t('dlg.tokens'),[detailRow(t('dlg.total'),formatExactNumber(rec.total != null?rec.total:null)),detailRow(t('dlg.input'),formatExactNumber(rec.input != null?rec.input:null),'num-input'),detailRow(t('dlg.fresh'),formatExactNumber(rec.fresh_input != null?rec.fresh_input:null),'num-input'),detailRow(t('dlg.output'),formatExactNumber(rec.output != null?rec.output:null),'num-output'),detailRow(t('dlg.reasoning'),formatExactNumber(rec.reasoning != null?rec.reasoning:0)),detailRow(t('dlg.cached'),formatExactNumber(rec.cached != null?rec.cached:0)),detailRow(t('dlg.latency'),latency),detailRow(t('dlg.ttft'),ttft)]));
   grid.appendChild(detailRoutingSection(rec));
   body.appendChild(grid);
@@ -2341,6 +2405,7 @@ function initDashboard() {
   DOM.activeFilterText = document.getElementById('activeFilterText');
   DOM.customDateWrap = document.getElementById('customDateWrap');
   DOM.filterFromDate = document.getElementById('filterFromDate'); DOM.filterToDate = document.getElementById('filterToDate');
+  DOM.filterApiKey = document.getElementById('filterApiKey');
   DOM.filterProvider = document.getElementById('filterProvider'); DOM.filterEndpoint = document.getElementById('filterEndpoint'); DOM.filterModel = document.getElementById('filterModel'); DOM.filterStatus = document.getElementById('filterStatus');
   DOM.kpiTotalCount = document.getElementById('kpiTotalCount');
   DOM.kpiSubFail = document.getElementById('kpiSubFail');
@@ -2423,6 +2488,13 @@ function bindDashboardEvents() {
 
   // No inline on*= handlers: the CSP hashes the inline scripts and forbids anything else.
   document.querySelectorAll('.tab-btn').forEach(function(tab) { tab.addEventListener('click', function() { switchTab(tab.getAttribute('aria-controls'), tab); }); });
+  ['apiKeyPrev', 'apiKeyNext'].forEach(function(id, i) {
+    document.getElementById(id).addEventListener('click', function() {
+      state.apiKeyPage += i ? 1 : -1;
+      renderAPIKeyBreakdown();
+      document.querySelector('#apiKeyAggTableMount .usage-table-scroll').scrollTop = 0;
+    });
+  });
   var loadMoreBtn = document.getElementById('loadMoreBtn');
   if (loadMoreBtn) loadMoreBtn.addEventListener('click', loadMoreRecords);
   document.querySelectorAll('.tab-btn').forEach(function(tab) { tab.addEventListener('keydown', function(e) { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return; e.preventDefault(); var tabs=Array.prototype.slice.call(document.querySelectorAll('.tab-btn')), index=tabs.indexOf(tab); if(e.key==='ArrowLeft')index=(index+tabs.length-1)%tabs.length; else if(e.key==='ArrowRight')index=(index+1)%tabs.length; else if(e.key==='Home')index=0; else index=tabs.length-1; switchTab(tabs[index].getAttribute('aria-controls'),tabs[index]); }); });
@@ -2431,7 +2503,7 @@ function bindDashboardEvents() {
   var resetFiltersBtn = document.getElementById('resetFiltersBtn');
   if (resetFiltersBtn) resetFiltersBtn.addEventListener('click', resetFilters);
 
-  [DOM.filterProvider || document.getElementById('filterProvider'), DOM.filterEndpoint || document.getElementById('filterEndpoint'), DOM.filterModel || document.getElementById('filterModel'), DOM.filterStatus || document.getElementById('filterStatus')].forEach(function(field) {
+  [DOM.filterProvider || document.getElementById('filterProvider'), DOM.filterEndpoint || document.getElementById('filterEndpoint'), DOM.filterModel || document.getElementById('filterModel'), DOM.filterApiKey || document.getElementById('filterApiKey'), DOM.filterStatus || document.getElementById('filterStatus')].forEach(function(field) {
     if (field) {
       updateSelectTitle(field);
       field.addEventListener('change', function() { updateSelectTitle(field); });

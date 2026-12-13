@@ -84,7 +84,7 @@ func (s *Store) newGenerationLocked() {
 
 // recordCost estimates the retained heap size of one decoded record.
 func recordCost(r *LogRecord) uint64 {
-	return uint64(unsafe.Sizeof(*r)) + uint64(len(r.Provider)+len(r.ExecutorType)+len(r.Model)+len(r.Alias)+len(r.SessionID)+len(r.ParentSessionID)+len(r.AuthIndex)+len(r.AuthType)+len(r.Source)+len(r.ReasoningEffort)+len(r.ServiceTier)+len(r.EffectiveServiceTier)+len(r.ResponseServiceTier))
+	return uint64(unsafe.Sizeof(*r)) + uint64(len(r.Provider)+len(r.ExecutorType)+len(r.Model)+len(r.Alias)+len(r.ClientKeyTag)+len(r.SessionID)+len(r.ParentSessionID)+len(r.AuthIndex)+len(r.AuthType)+len(r.Source)+len(r.ReasoningEffort)+len(r.ServiceTier)+len(r.EffectiveServiceTier)+len(r.ResponseServiceTier))
 }
 
 func buildBlocks(records []LogRecord) []BlockMeta {

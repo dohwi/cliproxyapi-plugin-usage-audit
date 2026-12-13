@@ -82,6 +82,9 @@ func TestSnapshotCacheCopyInvalidationAndLegacySequence(t *testing.T) {
 	}
 }
 func TestSnapshotCacheMemoryCap(t *testing.T) {
+	if recordCost(&LogRecord{ClientKeyTag: "AbCd_12-xYz9"}) != recordCost(&LogRecord{})+12 {
+		t.Fatal("snapshot budget must include client key tags")
+	}
 	st, err := Open(filepath.Join(t.TempDir(), "usage.jsonl"), DefaultMaxBytes, 2)
 	if err != nil {
 		t.Fatal(err)

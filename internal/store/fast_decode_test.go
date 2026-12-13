@@ -25,7 +25,7 @@ func TestFastDecodeEquivalenceWithStdlib(t *testing.T) {
 				b, _ := json.Marshal(LogRecord{
 					T: now, RequestedAt: now.Add(-time.Second),
 					Provider: "claude", ExecutorType: "claude", Model: "claude-opus-5-5", Alias: "opus",
-					SessionID: "sess-1", ParentSessionID: "parent-1", AuthIndex: "auth-0", AuthType: "oauth",
+					ClientKeyTag: "AbCd_12-xYz9", SessionID: "sess-1", ParentSessionID: "parent-1", AuthIndex: "auth-0", AuthType: "oauth",
 					ReasoningEffort: "high", ServiceTier: "fast", EffectiveServiceTier: "fast", ResponseServiceTier: "fast",
 					Generate: true, LatencyMs: 1234.5, TTFTMs: 210.25, Failed: false,
 					InputTokens: 1000, OutputTokens: 500, ReasoningTokens: 300,

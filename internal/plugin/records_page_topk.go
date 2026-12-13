@@ -66,7 +66,7 @@ func (h *recordPageHeap) replaceOldest(index int) {
 
 func hasNonTimeFilters(opts *store.FilterOptions) bool {
 	return opts.Provider != "" || opts.Model != "" || opts.Status != "" ||
-		opts.Source != "" || opts.ExecutorType != "" || opts.Endpoint != "" || opts.AuthIndex != ""
+		opts.Source != "" || opts.ExecutorType != "" || opts.Endpoint != "" || opts.AuthIndex != "" || opts.ClientKeyTag != ""
 }
 
 func blockOutsideRange(blk *store.BlockMeta, opts *store.FilterOptions) bool {

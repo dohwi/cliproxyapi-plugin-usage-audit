@@ -16,11 +16,11 @@ const LONG_ENDPOINT = '/enterprise/private/cluster/endpoint/resource/'.repeat(5)
 const now = new Date().toISOString();
 const metric = { provider: 'anthropic', model: LONG_MODEL, requests: 1234, failures: 3, input_tokens: 987654, fresh_input_tokens: 765432, output_tokens: 345678, cached_tokens: 222222, reasoning_tokens: 45678, total_tokens: 1333332 };
 const full = {
-  summary: { total_count: 1234, summary: [metric], by_provider: [{ ...metric, key: 'anthropic' }], by_endpoint: [{ ...metric, key: LONG_ENDPOINT }], by_model: Array.from({ length: 10 }, (_, i) => ({ ...metric, key: i ? 'model-' + i : LONG_MODEL })), daily: [{ ...metric, key: now.slice(0, 10) }] },
-  records: { has_more: true, next_cursor: 'fixture-cursor', records: Array.from({ length: 20 }, (_, i) => ({ id: 'record-' + i, requested_at: now, provider: 'anthropic', model: LONG_MODEL, endpoint: LONG_ENDPOINT, fresh_input: 765432, cached: 222222, output: 345678, total: 1333332, latency_ms: 1234, failed: i === 2 })) },
+  summary: { total_count: 1234, summary: [metric], by_api_key: Array.from({ length: 23 }, (_, i) => ({ ...metric, key: 'ClientTest' + String(i).padStart(2, '0') })), by_provider: [{ ...metric, key: 'anthropic' }], by_endpoint: [{ ...metric, key: LONG_ENDPOINT }], by_model: Array.from({ length: 10 }, (_, i) => ({ ...metric, key: i ? 'model-' + i : LONG_MODEL })), daily: [{ ...metric, key: now.slice(0, 10) }] },
+  records: { has_more: true, next_cursor: 'fixture-cursor', records: Array.from({ length: 20 }, (_, i) => ({ id: 'record-' + i, client_key_tag: 'ClientTest00', requested_at: now, provider: 'anthropic', model: LONG_MODEL, endpoint: LONG_ENDPOINT, fresh_input: 765432, cached: 222222, output: 345678, total: 1333332, latency_ms: 1234, failed: i === 2 })) },
 };
 const empty = { summary: { total_count: 0, summary: [] }, records: { has_more: false, records: [] } };
-const SELECTS = [['filterProvider', 'anthropic'], ['filterEndpoint', LONG_ENDPOINT], ['filterModel', LONG_MODEL], ['filterStatus', 'failed']];
+const SELECTS = [['filterProvider', 'anthropic'], ['filterEndpoint', LONG_ENDPOINT], ['filterModel', LONG_MODEL], ['filterApiKey', 'ClientTest00'], ['filterStatus', 'failed']];
 const selectors = ['.filter-card', '#presetGroup', '#presetGroupControl', '#customDateWrap', '#dateRangeMount', '#filterDateRangeTrigger', '.filter-fields-row', ...SELECTS.map(([id]) => '#' + id + 'Trigger'), '#resetFiltersBtn', '.kpi-groups', '.dashboard-main-grid', '#breakdownSection', '#chartCard', '#recordsPanel', '#recordsPanel .table-responsive', '#loadMoreBar', ...Array.from({ length: 10 }, (_, i) => '#recordsPanel th:nth-child(' + (i + 1) + ')')];
 const widths = [1440, 1280, 1024, 900, 820, 768, 600, 560, 390, 360, 320];
 const arg = process.argv.findIndex(x => x === '--width');
@@ -222,16 +222,24 @@ async function preset(page, value, baseline) {
       await page.waitForFunction(() => document.activeElement === document.getElementById('filterProviderTrigger'), null, { timeout: 2000 }).catch(() => { throw new Error('Escape must restore trigger focus'); });
       assert.equal(await page.locator('#filterProvider').inputValue(), 'anthropic', 'Escape keeps the committed value');
       const badge = await page.locator('#activeFilterBadge').getAttribute('aria-label');
-      assert(badge.includes(LONG_MODEL) && badge.includes('실패만'), 'accessible condition summary includes actual values');
+      assert(badge.includes(LONG_MODEL) && badge.includes('API 키: ClientTest00') && badge.includes('실패만'), 'accessible condition summary includes actual values');
       await page.locator('#resetFiltersBtn').click(); await settled(page); await stable(page, baseline, 'reset');
       for (const [id] of SELECTS) {
         assert.equal(await page.locator('#' + id).inputValue(), '', id + ' reset');
         assert.equal((await page.locator('#' + id + 'Trigger').innerText()).trim(), '전체', id + ' trigger synced after reset');
       }
       assert.equal(await checkedPreset(page), 'today', 'reset returns to today');
-      for (const tab of ['endpoint', 'model', 'provider']) {
+      for (const tab of ['endpoint', 'model', 'api-key', 'provider']) {
         await page.locator('#tab-' + tab + '-tab').click();
         await settled(page); await stable(page, baseline, 'aggregate tab ' + tab);
+        if (tab === 'api-key') {
+          assert.equal(await page.locator('#apiKeyAggBody tr').count(), 20);
+          await page.click('#apiKeyNext');
+          assert.equal(await page.locator('#apiKeyAggBody tr').count(), 3);
+          assert.equal(await page.locator('#apiKeyNext').isDisabled(), true);
+          await page.click('#apiKeyPrev');
+          assert.equal(await page.locator('#apiKeyPrev').isDisabled(), true);
+        }
       }
       gate = new Promise(resolve => { release = resolve; });
       await page.locator('[data-preset="30d"]').click();
@@ -246,10 +254,11 @@ async function preset(page, value, baseline) {
       fixture = empty; await preset(page, 'today', baseline);
       assert.equal(await page.locator('#recordsBody tr').count(), 1);
       assert.equal(await page.locator('#recordsBody .table-empty').count(), 1);
-      for (const tab of ['model', 'endpoint', 'provider']) {
+      for (const tab of ['model', 'endpoint', 'api-key', 'provider']) {
         await page.locator('#tab-' + tab + '-tab').click(); await settled(page); await stable(page, baseline, 'empty tab ' + tab);
+        if (tab === 'api-key') assert.equal(await page.locator('#apiKeyAggBody .table-empty').count(), 1);
       }
-      fixture = full; await preset(page, 'today', baseline);
+      fixture = full; await preset(page, 'yesterday', baseline);
       // Extreme exact values still fit the reserved KPI row geometry.
       await page.evaluate(() => {
         document.querySelectorAll('.kpi-value').forEach(el => { el.textContent = '9,007,199,254,740,991'; });
@@ -265,7 +274,8 @@ async function preset(page, value, baseline) {
       assert(!chart.hidden && chart.height > 0, 'chart is always shown');
       await stable(page, baseline, 'chart always visible');
       // Dialog scroll locking must not double-compensate a reserved scrollbar gutter.
-      await page.locator('#recordsBody tr').first().click(); await settled(page); await stable(page, baseline, 'record dialog open');
+      await page.locator('#recordsBody tr[data-index]').first().press('Enter'); await page.waitForSelector('#detailOverlay.open'); await settled(page); await stable(page, baseline, 'record dialog open');
+      assert.match(await page.locator('#dialogBody').innerText(), /ClientTest00/);
       await page.keyboard.press('Escape'); await settled(page); await stable(page, baseline, 'record dialog closed');
       assert.deepEqual(errors, [], 'no runtime errors');
       if (process.env.SCREENSHOT_DIR) {

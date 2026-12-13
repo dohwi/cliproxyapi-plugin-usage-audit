@@ -105,6 +105,13 @@ func parseLogRecordObject(data []byte, rec *LogRecord, intern map[string]string)
 			}
 			rec.APIKeyID = s
 			next = end
+		case "client_key_tag":
+			s, end, ok := parseInternedString(data, i, intern)
+			if !ok {
+				return false
+			}
+			rec.ClientKeyTag = s
+			next = end
 		case "session_id":
 			// High-cardinality per-conversation IDs: do not fill the low-cardinality intern map.
 			s, end, ok := parseInternedString(data, i, nil)

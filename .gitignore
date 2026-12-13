@@ -19,5 +19,8 @@ node_modules/
 .idea/
 .vscode/
 
+# Local client key pseudonymization secret
+.client-key-hmac*
+
 # Local UI check screenshots
 tmp/

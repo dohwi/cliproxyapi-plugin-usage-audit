@@ -29,7 +29,7 @@
 ## Features
 
 - **Asynchronous lossless capture**: a non-blocking ring-buffer queue and a background worker persist usage logs without adding latency to proxied requests.
-- **Multi-dimensional token aggregation**: live totals by provider, endpoint, model and status (success/failure), plus daily request counts and token consumption.
+- **Multi-dimensional token aggregation**: live totals by provider, endpoint, model, client API key and status (success/failure), plus daily request counts and token consumption.
 - **Cursor-based request log**: reverse-cursor pagination with a high-performance top-K selection algorithm.
 - **Modern responsive dashboard**: React 19 and Radix UI date-range picker, filters and responsive table layout.
 - **Multilingual UI**: English, Korean and Simplified Chinese; follows the CLIProxyAPI console language by default, with a language menu in the dashboard header (see [Language](#language)).
@@ -108,7 +108,9 @@ The Linux builds require glibc 2.36 or older (the official Debian bookworm image
 
 Usage records are stored in `usage.jsonl` (rotated to `.1`, `.2`, ...) in the directory resolved in this order: the `USAGE_AUDIT_DATA_DIR` environment variable of the host process, then `data_dir` under `plugins.configs.usage-audit` in the host `config.yaml`, then a per-user default, `<user-config-dir>/cliproxyapi/usage-audit` (`~/.config/cliproxyapi/usage-audit` on Linux, `~/Library/Application Support/cliproxyapi/usage-audit` on macOS, `%AppData%\cliproxyapi\usage-audit` on Windows). **No setup is required**: the default works out of the box, and `strict_decoding: true` in the same plugin config enables strict record decoding. If none is available the plugin runs without storage and logs a message. Earlier builds defaulted to a fixed `/var/lib/homelab/...` path; set `USAGE_AUDIT_DATA_DIR` to keep using an existing directory.
 
-Each record holds only token counts, timing, provider/model names and the stable credential index. It never stores the client API key, the host's usage `source` (which can be an upstream API key or an account e-mail), prompts or responses. Since 0.6.2 the plugin also removes `api_key_id` and `source` from history written by older versions when it opens the log.
+The **API key** filter narrows all dashboard totals, trends and requests to one client. **Breakdown → API key** shows requests, failures and total tokens by client key. Each request detail shows the same local key ID. Older records and requests without key information appear under **Unknown**. When moving your data, securely transfer `.client-key-hmac` to preserve the IDs.
+
+The plugin never stores the raw client API key, the host's usage `source` (which can be an upstream API key or an account e-mail), prompts or responses. Since 0.6.2 the plugin also removes `api_key_id` and `source` from history written by older versions when it opens the log.
 
 ### Releasing
 

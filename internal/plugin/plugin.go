@@ -83,6 +83,8 @@ type pluginState struct {
 	dataDir  string
 	logPath  string
 	workerWg sync.WaitGroup
+
+	clientKeySecret []byte
 	// lifecycle prevents an in-flight observer from racing shutdown.
 	lifecycle sync.RWMutex
 	// shutdownOnce prevents double-close of q.shutdown.
@@ -251,6 +253,10 @@ func handleRegister(request []byte) []byte {
 		st:      st,
 		dataDir: dataDir,
 		logPath: logPath,
+	}
+	ps.clientKeySecret, err = loadClientKeySecret(dataDir)
+	if err != nil {
+		log.Printf("usage-audit: client API key breakdown unavailable: %v", err)
 	}
 	ps.workerWg.Add(1)
 	safeGo("usage-audit consumer", ps.consumeLoop)
@@ -429,7 +435,8 @@ func handleUsage(request []byte) {
 		ExecutorType: rec.ExecutorType,
 		Model:        rec.Model,
 		Alias:        rec.Alias,
-		// APIKey is deliberately omitted: the host may supply the raw secret.
+		// Only a local pseudonym may enter the queue, never the raw APIKey.
+		ClientKeyTag:    ps.clientKeyTag(rec.APIKey),
 		SessionID:       rec.SessionID,
 		ParentSessionID: rec.ParentSessionID,
 		// AuthID is intentionally omitted — only the stable AuthIndex is stored.
@@ -794,6 +801,8 @@ func parseTimezoneOffset(query map[string][]string) (time.Duration, error) {
 	return -time.Duration(offsetMinutes) * time.Minute, nil
 }
 
+var clientKeyTagPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{12}$`)
+
 func parseFilterOptions(query map[string][]string) (store.FilterOptions, error) {
 	var opts store.FilterOptions
 	var err error
@@ -838,6 +847,10 @@ func parseFilterOptions(query map[string][]string) (store.FilterOptions, error) 
 	opts.Source = queryFirst(query, "source")
 	opts.ExecutorType = queryFirst(query, "executor_type")
 	opts.AuthIndex = queryFirst(query, "auth_index")
+	opts.ClientKeyTag = queryFirst(query, "client_key_tag")
+	if opts.ClientKeyTag != "" && opts.ClientKeyTag != "unknown" && !clientKeyTagPattern.MatchString(opts.ClientKeyTag) {
+		return opts, newAPIError(codeBadRequest, "invalid client key tag")
+	}
 	// "endpoint" is a single UI-facing filter matching ExecutorType OR Source.
 	opts.Endpoint = queryFirst(query, "endpoint")
 
@@ -1059,6 +1072,7 @@ func summaryResult(req managementHandleRequest, resource bool) (int, any) {
 	byProviderMap := make(map[string]*aggregateItem)
 	byEndpointMap := make(map[string]*aggregateItem)
 	byModelMap := make(map[string]*aggregateItem)
+	byAPIKeyMap := make(map[string]*aggregateItem)
 
 	matched := 0
 	dayCache := make(map[int64]string) // unix-hour -> formatted day (zone offsets are whole minutes; DST changes on hour edges)
@@ -1121,8 +1135,17 @@ func summaryResult(req managementHandleRequest, resource bool) (int, any) {
 			endpoint = "unknown"
 		}
 		addAggregateItem(byEndpointMap, endpoint, r, fresh)
-		if resource && len(buckets)+len(dailyMap)+len(byProviderMap)+len(byEndpointMap)+len(byModelMap) > resourceSummaryMaxBuckets {
+		groups := len(buckets) + len(dailyMap) + len(byProviderMap) + len(byEndpointMap) + len(byModelMap)
+		if resource && groups > resourceSummaryMaxBuckets {
 			return false
+		}
+		// Never sacrifice existing panels or return partial client totals when
+		// this optional dimension would exceed the dashboard response budget.
+		if byAPIKeyMap != nil {
+			addAggregateItem(byAPIKeyMap, r.ClientKeyTag, r, fresh)
+			if resource && groups+len(byAPIKeyMap) > resourceSummaryMaxBuckets {
+				byAPIKeyMap = nil
+			}
 		}
 		return true
 	}
@@ -1188,6 +1211,9 @@ func summaryResult(req managementHandleRequest, resource bool) (int, any) {
 		ByModel:    toAggList(byModelMap),
 		TotalCount: matched,
 	}
+	if byAPIKeyMap != nil {
+		agg.ByAPIKey = toAggList(byAPIKeyMap)
+	}
 	if cacheKey != "" {
 		ps.summaries.put(cacheKey, agg)
 	}
@@ -1202,6 +1228,7 @@ type summaryAggregate struct {
 	ByProvider []*aggregateItem
 	ByEndpoint []*aggregateItem
 	ByModel    []*aggregateItem
+	ByAPIKey   []*aggregateItem // nil (JSON null) only when the dashboard bucket limit was exceeded
 	TotalCount int
 }
 
@@ -1220,6 +1247,7 @@ func summaryResponse(agg *summaryAggregate, ps *pluginState) map[string]any {
 		"by_provider":     agg.ByProvider,
 		"by_endpoint":     agg.ByEndpoint,
 		"by_model":        agg.ByModel,
+		"by_api_key":      agg.ByAPIKey,
 		"token_semantics": summaryTokenSemantics,
 		"total_count":     agg.TotalCount,
 		"storage_health":  ps.st.Health(),
@@ -1286,6 +1314,7 @@ type resourceRecord struct {
 	Model                string    `json:"model,omitempty"`
 	Alias                string    `json:"alias,omitempty"`
 	ExecutorType         string    `json:"executor_type,omitempty"`
+	ClientKeyTag         string    `json:"client_key_tag,omitempty"`
 	AuthIndex            string    `json:"auth_index,omitempty"`
 	AuthType             string    `json:"auth_type,omitempty"`
 	Source               string    `json:"source,omitempty"`
@@ -1308,6 +1337,7 @@ type resourceRecord struct {
 func toResourceRecord(r store.LogRecord) resourceRecord {
 	return resourceRecord{
 		RequestedAt: r.EffectiveTimestamp(), Provider: r.Provider, Model: r.Model, Alias: r.Alias,
+		ClientKeyTag: r.ClientKeyTag,
 		ExecutorType: r.ExecutorType, AuthIndex: r.AuthIndex, AuthType: r.AuthType, Source: r.Source,
 		ReasoningEffort: r.ReasoningEffort, ServiceTier: r.ServiceTier,
 		EffectiveServiceTier: r.EffectiveServiceTier, ResponseServiceTier: r.ResponseServiceTier,

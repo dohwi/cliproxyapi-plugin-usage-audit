@@ -34,6 +34,7 @@ const summary = {
   total_count: 1234,
   summary: [metric('anthropic', 'claude-opus'), metric('openai', 'gpt-5')],
   by_provider: [{ ...metric('anthropic', 'x'), key: 'anthropic' }], by_endpoint: [{ ...metric('a', 'x'), key: 'direct' }], by_model: [{ ...metric('a', 'x'), key: 'claude-opus' }],
+  by_api_key: [{ key: 'unknown', requests: 2, failures: 0, total_tokens: 8 }, { key: 'AbCd_12-xYz9', requests: 1232, failures: 3, total_tokens: 1234559 }],
   daily: [0, 1, 2].map(i => ({ key: localDayKey(i), requests: 10 + i, total_tokens: 100, input_tokens: 60, output_tokens: 40, failures: i })),
 };
 const records = { has_more: false, records: Array.from({ length: 3 }, (_, i) => ({ id: 'r' + i, requested_at: now, provider: 'anthropic', model: 'claude-opus', endpoint: 'direct', fresh_input: 10, cached: 5, output: 20, total: 35, input: 15, reasoning: 0, failed: i === 1, failure_status: i === 1 ? 500 : 0, latency: 1234, ttft: 210 })) };
@@ -138,9 +139,33 @@ const cleanCSP = async (s, where) => { const inner = await s.frame.evaluate(() =
       assert.equal(await s.frame.evaluate(() => document.title), ZH_TITLE);
       assert.equal(await s.frame.textContent('h1'), 'Token 用量');
       assert.equal(await s.frame.getAttribute('#languageToggle', 'aria-label'), '语言：简体中文');
+      // Both requests use the same pseudonymous tag. Untagged history has a separate option.
+      const chooseKey = async (label, tag) => {
+        const pending = ['summary', 'records'].map(name => s.page.waitForRequest(req => {
+          const url = new URL(req.url());
+          return url.pathname.endsWith('/data/' + name) && url.searchParams.get('client_key_tag') === tag;
+        }, { timeout: 4000 }));
+        await s.frame.click('#filterApiKeyTrigger');
+        await s.frame.getByRole('option', {name: label, exact: true}).click();
+        await Promise.all(pending);
+        await s.frame.waitForFunction(() => !state.inFlight);
+        assert.equal(await s.frame.locator('#filterApiKey').inputValue(), tag || '');
+      };
+      await chooseKey('AbCd_12-xYz9', 'AbCd_12-xYz9');
+      assert.match(await s.frame.innerText('#activeFilterText'), /AbCd_12-xYz9/);
+      if (shots) await s.frame.locator('.filter-card').screenshot({ path: path.join(shots, `filter-key-${width}.png`) });
+      await chooseKey('未知', 'unknown');
+      await chooseKey('全部', null);
       // The interactions that used to be inline onclick handlers still work under the CSP.
       await s.frame.click('#tab-model-tab');
       assert.equal(await s.frame.getAttribute('#tab-model-tab', 'aria-selected'), 'true', 'tab click works');
+      await s.frame.press('#tab-model-tab', 'ArrowRight');
+      assert.equal(await s.frame.getAttribute('#tab-api-key-tab', 'aria-selected'), 'true');
+      assert.deepEqual(await s.frame.locator('#apiKeyAggBody td').allTextContents(), ['AbCd_12-xYz9', '1,232', '3', '1,234,559', '未知', '2', '0', '8']);
+      if (shots) await s.frame.locator('#breakdownSection').screenshot({ path: path.join(shots, `api-key-${width}.png`) });
+      await s.frame.evaluate(() => renderSummary({ ...lastSummaryData, by_api_key: null }));
+      assert.equal(await s.frame.isVisible('#apiKeyLimit'), true);
+      assert.equal(await s.frame.isVisible('#apiKeyAggTableMount'), false);
       await s.frame.click('#tab-provider-tab');
       const label = await s.frame.evaluate(() => [...document.querySelectorAll('#chartArea svg text')].map(t => t.textContent).filter(t => /\d/.test(t)).pop() || '');
       assert.match(label, /^\d{1,2}\/\d{1,2}$/, `${width}: zh chart label uses the zh-CN locale (${label})`);

@@ -278,3 +278,17 @@ func TestResourceBoundsCacheReuseAndSafeHealth(t *testing.T) {
 		t.Fatal("bucket overflow accepted")
 	}
 }
+
+func TestClientKeyOverflowPreservesDashboardSummary(t *testing.T) {
+	st := testStore(t, store.DefaultMaxBytes)
+	installTestState(t, st)
+	now := time.Now().UTC()
+	for i := 0; i < resourceSummaryMaxBuckets; i++ {
+		appendTestRecord(t, st, store.LogRecord{T: now, ClientKeyTag: fmt.Sprintf("%012d", i)})
+	}
+	req := managementHandleRequest{Path: mgmtBase + "/data/summary"}
+	resp := responseForTest(t, handleGetDashboardSummary(req))
+	if resp.StatusCode != 200 || !bytes.Contains(resp.Body, []byte(`"by_api_key":null`)) || summaryTotal(t, req) != resourceSummaryMaxBuckets {
+		t.Fatal("key overflow must not return partial totals or break the dashboard")
+	}
+}
