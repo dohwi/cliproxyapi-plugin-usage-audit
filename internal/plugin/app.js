@@ -1118,7 +1118,8 @@ function switchTab(targetId, btn) {
   tabs.forEach(function(t, i) { if (t.classList.contains('active')) from = i; });
   // Same contract as dohwi-ui Tabs: the new panel enters from the side it sits on.
   if (section && from >= 0 && to >= 0 && from !== to) {
-    section.style.setProperty('--tabs-enter-x', (to > from ? 18 : -18) + 'px');
+    section.style.setProperty('--tab-index', String(to));
+    section.style.setProperty('--tabs-enter-x', (to > from ? 4 : -4) + 'px');
     section.setAttribute('data-tabs-direction', to > from ? 'forward' : 'backward');
   }
   panes.forEach(function(pane) { pane.classList.toggle('active', pane.id === targetId); });
@@ -1336,7 +1337,15 @@ function makeUsageSnapshot(summary, records) {
 }
 function usageTone(before, after, badWhenUp) { if (before === after) return ''; if (typeof before==='number' && typeof after==='number') return ((after>before) !== !!badWhenUp)?'flash-good':'flash-bad'; return 'flash-neutral'; }
 function diffUsageSnapshots(previous, next) { if(!previous)return {values:{},rows:{},records:{}}; var changes={values:{},rows:{},records:{}};Object.keys(next.values).forEach(function(key){if(previous.values[key]!==undefined&&previous.values[key]!==next.values[key])changes.values[key]=usageTone(previous.values[key],next.values[key],key==='failures');});Object.keys(next.rows).forEach(function(key){var before=previous.rows[key], after=next.rows[key];if(before===undefined||after===undefined)return;if(key.indexOf('record:')===0){if(before!==after)changes.records[key]='flash-neutral';return;}['requests','failures','tokens'].forEach(function(field){if(before[field]!==after[field])changes.rows[key+':'+field]=usageTone(before[field],after[field],field==='failures');});});return changes; }
-function applyPanelPulse(el) { if(!el||!el.classList)return;if(el._panelPulseTimer)clearTimeout(el._panelPulseTimer);el.classList.remove('panel-pulse');void el.offsetWidth;el.classList.add('panel-pulse');el._panelPulseTimer=setTimeout(function(){el.classList.remove('panel-pulse');el._panelPulseTimer=null;},1000); }
+function applyPanelPulse(el) {
+  // A refresh can change several counters in one group. Paint the group once.
+  if (!el || !el.classList || el._panelPulseTimer) return;
+  el.classList.add('panel-pulse');
+  el._panelPulseTimer = setTimeout(function() {
+    el.classList.remove('panel-pulse');
+    el._panelPulseTimer = null;
+  },1000);
+}
 function pulseKPIGroup(el, tone) { if(tone&&el&&el.closest)applyPanelPulse(el.closest('.kpi-group')); }
 function flashValue(el, tone, label) { if(!el||!tone)return; var tones=['flash-good','flash-bad','flash-danger','flash-neutral']; if(el._flashTimer)clearTimeout(el._flashTimer); tones.forEach(function(c){el.classList.remove(c);});el.classList.remove('value-flash'); var originalAria=el.getAttribute('aria-label'), originalTitle=el.getAttribute('title'); el.classList.add('value-flash',tone);el.title=label+t('flash.suffix');el.setAttribute('aria-label',(originalAria||el.textContent||label)+t('flash.suffix'));el._flashTimer=setTimeout(function(){el.classList.remove('value-flash');tones.forEach(function(c){el.classList.remove(c);});if(originalTitle===null)el.removeAttribute('title');else el.setAttribute('title',originalTitle);if(originalAria===null)el.removeAttribute('aria-label');else el.setAttribute('aria-label',originalAria);el._flashTimer=null;},1000); }
 // computeAdaptivePollMs: determines the next poll delay based on the current

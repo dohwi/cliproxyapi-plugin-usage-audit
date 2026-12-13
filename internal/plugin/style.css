@@ -1134,7 +1134,14 @@
   body .chart-card-compact { padding: var(--space-3); }
   body .chart-heading { min-height: 0; }
   body .chart-card-compact > .card-desc { height: auto; min-height: 24px; margin: 0 0 var(--space-1); }
-  body .tab-nav { border: 0; background: var(--surface-group); padding: 4px; gap: 4px; }
+  /* Four equal tracks: move only the highlight, never measure or animate its width. */
+  body .tab-nav { display: inline-grid; grid-template-columns: repeat(4, 1fr); border: 0; background: var(--surface-group); padding: 4px; gap: 4px; }
+  #breakdownSection .ui-tabs-indicator {
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 20px) / 4);
+    transform: translateX(calc(var(--tab-index, 0) * (100% + 4px)));
+  }
+  #breakdownSection .ui-tabs-list[data-indicator-ready] > .tab-btn.active { background: transparent; }
 
   /* ---- Filters & buttons ---- */
   body .tab-btn { min-height: 32px; padding: 3px 8px; font-weight: 600; }
@@ -1430,8 +1437,7 @@
     #breakdownSection #apiKeyAggTable :is(.ui-table-cell, .ui-table-head) { padding-inline: 4px; font-size: 12px; }
   }
 
-  /* Selected breakdown tab: a white pill with a soft shadow and hairline ring, like the selected period button
-     (the old tint was only ~1.05:1 against the group background and hard to tell apart). */
+  /* The indicator owns the selected fill in both themes. */
   body .ui-tabs-indicator { background: var(--ctl); border-radius: 4px; box-shadow: none; }
   /* ---- Dark Mode Component Theme Overrides ---- */
   :root[data-theme='dark'] .preset-btn { color: var(--text-secondary); }

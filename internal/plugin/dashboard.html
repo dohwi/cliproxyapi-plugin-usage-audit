@@ -551,27 +551,25 @@
      Only transform and opacity are animated; colors, borders and sizes never change. */
   :root {
     --motion-fast: 80ms; --motion-normal: 100ms; --motion-slow: 120ms; --motion-ripple: var(--motion-slow);
-    --motion-ease: ease-out; --motion-spring: ease-out;
+    --motion-ease: cubic-bezier(.2, .7, .3, 1); --motion-spring: var(--motion-ease);
     --motion-dialog-shift: 4px; --motion-dialog-scale: 1; --motion-popup-scale: 1;
   }
   .ui-button-ripple-layer { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
   .ui-button-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(0); }
   .ui-ripple-host { position: relative; overflow: hidden; }
   @media (prefers-reduced-motion: no-preference) {
-    [data-indicator-animate] > .ui-segmented-indicator, [data-indicator-animate] > .ui-tabs-indicator { transition: transform var(--motion-normal) var(--motion-ease), width var(--motion-normal) var(--motion-ease), height var(--motion-normal) var(--motion-ease); }
+    [data-indicator-animate] > .ui-segmented-indicator { transition: transform var(--motion-normal) var(--motion-ease), width var(--motion-normal) var(--motion-ease), height var(--motion-normal) var(--motion-ease); }
+    #breakdownSection .ui-tabs-indicator { transition: transform 140ms var(--motion-ease); }
     #breakdownSection[data-tabs-direction] .tab-pane.active { animation: ui-content-in var(--motion-normal) var(--motion-ease); }
     .ui-ripple-host { transition: transform var(--motion-fast) var(--motion-ease); }
     [data-motion='on'][data-motion-style='material'] .ui-button:active:not(:disabled) { transform: none; }
     .ui-ripple-host .ui-button-ripple { animation: ui-material-ripple var(--motion-ripple) var(--motion-ease); }
-    .is-entering { animation: ui-enter-up var(--motion-slow) var(--motion-ease) both; }
     .ui-select-content[data-state='open'], .ui-date-picker-content[data-state='open'] { animation: ui-popup-in var(--motion-normal) var(--motion-ease); }
     .compact-select-wrap::after { transition: transform var(--motion-normal) var(--motion-spring); }
-    @keyframes ui-enter-up { from { opacity: 0; transform: translate(0, 2px); } to { opacity: 1; transform: translate(0, 0); } }
     @keyframes ui-content-in { from { opacity: 0; transform: translate(var(--tabs-enter-x, 8px), 0); } to { opacity: 1; transform: translate(0, 0); } }
     @keyframes ui-popup-in { from { opacity: 0; transform: translate(0, var(--popup-y, -4px)) scale(var(--motion-popup-scale)); } to { opacity: 1; transform: translate(0, 0) scale(1); } }
     @keyframes ui-material-ripple { 0% { opacity: .24; transform: translate(-50%, -50%) scale(0); } 45% { opacity: .16; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
     @keyframes ui-material-indicator { 0% { opacity: 0; } 100% { opacity: 1; } }
-    #usageDataContent .kpi-group.is-entering, #usageDataContent #breakdownSection.is-entering, #usageDataContent #recordsPanel.is-entering, #usageDataContent #chartCard.is-entering { will-change: transform, opacity; }
     .record-dialog { transition: opacity var(--motion-normal) ease-out, transform var(--motion-normal) ease-out; transform: translateY(var(--motion-dialog-shift)); }
     .detail-overlay.open .record-dialog { transform: translateY(0); }
   }
@@ -903,7 +901,7 @@
               <h2 class="card-title" data-i18n="breakdown.title">상세 집계</h2>
               <div class="card-desc" data-i18n="breakdown.desc">필터 기준별 사용량</div>
             </div>
-            <div class="tab-nav ui-tabs-list" role="tablist" aria-label="상세 집계 기준" data-i18n-aria="breakdown.aria">
+            <div class="tab-nav ui-tabs-list" data-indicator-ready="" role="tablist" aria-label="상세 집계 기준" data-i18n-aria="breakdown.aria">
               <span class="ui-tabs-indicator" aria-hidden="true"></span>
               <button id="tab-provider-tab" type="button" class="tab-btn ui-tabs-trigger active" data-state="active" role="tab" aria-selected="true" aria-controls="tab-provider" tabindex="0" data-i18n="lbl.provider">제공자</button>
               <button id="tab-endpoint-tab" type="button" class="tab-btn ui-tabs-trigger" data-state="inactive" role="tab" aria-selected="false" aria-controls="tab-endpoint" tabindex="-1" data-i18n="lbl.endpoint">엔드포인트</button>
@@ -1123,38 +1121,6 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   function motionOn() { return !reduced.matches && !document.hidden; }
 
-  /* ---- Sliding indicator (dohwi-ui SegmentedControl / Tabs, vanilla edition) ----
-     Same contract as use-sliding-indicator.ts: the first position is placed instantly, and only later
-     moves are animated (data-indicator-animate is enabled two frames after the first placement).
-     offset* is used instead of getBoundingClientRect so a pressed (scaled) item never skews the box. */
-  function slidingIndicator(group, itemSelector) {
-    if (!group || group.getAttribute('data-indicator-bound')) return;
-    var indicator = group.querySelector(':scope > .ui-segmented-indicator, :scope > .ui-tabs-indicator');
-    if (!indicator) return;
-    group.setAttribute('data-indicator-bound', 'true');
-    var first = true;
-    function items() { return Array.prototype.slice.call(group.querySelectorAll(itemSelector)); }
-    function place() {
-      var active = items().filter(function(el) { return el.classList.contains('active'); })[0];
-      if (!active || !active.offsetWidth) { group.removeAttribute('data-indicator-ready'); group.removeAttribute('data-indicator-animate'); first = true; return; }
-      var animate = !first && motionOn();
-      if (!animate) group.removeAttribute('data-indicator-animate');
-      indicator.style.width = active.offsetWidth + 'px';
-      indicator.style.height = active.offsetHeight + 'px';
-      indicator.style.transform = 'translate(' + active.offsetLeft + 'px, ' + active.offsetTop + 'px)';
-      group.setAttribute('data-indicator-ready', '');
-      if (animate) group.setAttribute('data-indicator-animate', '');
-      else requestAnimationFrame(function() { requestAnimationFrame(function() { group.setAttribute('data-indicator-animate', ''); }); });
-      first = false;
-    }
-    new MutationObserver(function() { place(); }).observe(group, { attributes: true, attributeFilter: ['class'], subtree: true });
-    if (window.ResizeObserver) new ResizeObserver(function() { var keep = first; first = true; place(); first = keep; }).observe(group);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { first = true; place(); });
-    place();
-  }
-  // SegmentedControl owns its indicator via useSlidingIndicator.
-  slidingIndicator(document.querySelector('.tab-nav'), '.tab-btn');
-
   /* ---- Material ripple (dohwi-ui vanilla edition) ---- */
   var live = new Map();
   function clearRipple(ripple) {
@@ -1204,25 +1170,6 @@
   }, true);
   document.addEventListener('animationend', function(event) { if (live.has(event.target)) clearRipple(event.target); }, true);
 
-  // Batch panel writes without forcing a layout per metric group.
-  window.motionEnter = function(nodes) {
-    if (!motionOn()) return;
-    Array.prototype.forEach.call(nodes, function(node) {
-      if (!node || node.classList.contains('is-entering')) return;
-      function done(event) {
-        if (event.target !== node || event.animationName !== 'ui-enter-up') return;
-        node.classList.remove('is-entering');
-        node.removeEventListener('animationend', done);
-        node.removeEventListener('animationcancel', done);
-      }
-      node.addEventListener('animationend', done);
-      node.addEventListener('animationcancel', done);
-      node.classList.add('is-entering');
-    });
-  };
-  window.addEventListener('load', function() {
-    window.motionEnter(document.querySelectorAll('#usageDataContent .kpi-group, #chartCard, #breakdownSection, #recordsPanel'));
-  });
 })();
 </script>
 </body>

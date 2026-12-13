@@ -232,6 +232,14 @@ async function preset(page, value, baseline) {
       for (const tab of ['endpoint', 'model', 'api-key', 'provider']) {
         await page.locator('#tab-' + tab + '-tab').click();
         await settled(page); await stable(page, baseline, 'aggregate tab ' + tab);
+        const aligned = await page.evaluate(async () => {
+          const indicator = document.querySelector('.ui-tabs-indicator');
+          await Promise.all(indicator.getAnimations().map(a => a.finished));
+          const marker = indicator.getBoundingClientRect();
+          const active = document.querySelector('.tab-btn.active').getBoundingClientRect();
+          return Math.abs(marker.left - active.left) < 1 && Math.abs(marker.width - active.width) < 1;
+        });
+        assert.ok(aligned, 'highlight must follow the selected ' + tab + ' tab');
         if (tab === 'api-key') {
           assert.equal(await page.locator('#apiKeyAggBody tr').count(), 20);
           await page.click('#apiKeyNext');
