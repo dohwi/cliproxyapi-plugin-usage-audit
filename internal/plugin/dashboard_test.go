@@ -392,7 +392,8 @@ const tests = [
   { in: ' OpenAI Compatible-B.ai ', want: 'b.ai' },
   { in: 'antigravity', want: 'Antigravity' },
   { in: 'anthropic', want: 'Anthropic' },
-  { in: 'openai-compatible-mistral-api', want: 'Mistral API' },
+  { in: 'openai-compatible-mistral-api', want: 'Mistral' },
+  { in: 'mistral-vibe', want: 'Mistral' },
   { in: '', want: '-' },
   { in: null, want: '-' },
 ];

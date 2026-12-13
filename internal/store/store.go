@@ -797,15 +797,26 @@ func (r LogRecord) EffectiveTimestamp() time.Time {
 	return r.T
 }
 
+// ProviderGroup maps only known Mistral routes. It never rewrites stored records.
+func ProviderGroup(provider string) string {
+	switch strings.ToLower(strings.TrimSpace(provider)) {
+	case "mistral", "mistral-vibe", "mistral-api", "mistral vibe", "mistral api", "openai-compatible-mistral-api":
+		return "mistral"
+	}
+	return provider
+}
+
 // FilterOptions specifies query filters for LogRecords.
 type FilterOptions struct {
-	From         *time.Time
-	To           *time.Time
-	Provider     string
-	Model        string
-	Status       string // "success" or "failed"
-	Source       string
-	ExecutorType string
+	// Optional dashboard grouping. Keep exact Provider filters and old cursor fingerprints intact.
+	ProviderGroup string `json:",omitempty"`
+	From          *time.Time
+	To            *time.Time
+	Provider      string
+	Model         string
+	Status        string // "success" or "failed"
+	Source        string
+	ExecutorType  string
 	// Endpoint matches either ExecutorType OR Source (OR semantics), mirroring
 	// the by_endpoint aggregation key derivation in the summary handler.
 	Endpoint  string
@@ -853,6 +864,9 @@ func MatchRecord(r *LogRecord, opts *FilterOptions) bool {
 		if opts.To != nil && ts.After(*opts.To) {
 			return false
 		}
+	}
+	if opts.ProviderGroup != "" && ProviderGroup(r.Provider) != opts.ProviderGroup {
+		return false
 	}
 	if opts.Provider != "" && r.Provider != opts.Provider {
 		return false

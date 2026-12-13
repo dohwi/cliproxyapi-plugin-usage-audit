@@ -1100,8 +1100,8 @@ function formatProvider(val) {
     case 'antigravity': case 'agy': return 'Antigravity';
     case 'gemini': return 'Gemini';
     case 'gemini-cli': return 'Gemini CLI';
-    case 'mistral-vibe': return 'Mistral Vibe';
-    case 'openai-compatible-mistral-api': case 'mistral-api': return 'Mistral API';
+    case 'mistral': case 'mistral-vibe': case 'mistral vibe': case 'mistral api':
+    case 'openai-compatible-mistral-api': case 'mistral-api': return 'Mistral';
   }
   if (low === 'openai compatible-b.ai' || low === 'compatible-b.ai' || low === 'openai-compatible-b.ai') {
     return 'b.ai';
@@ -1212,9 +1212,31 @@ function addClientKeyTag(tag) {
   if (tag === 'unknown' || (typeof tag === 'string' && /^[A-Za-z0-9_-]{12}$/.test(tag))) knownApiKeys[tag] = true;
 }
 
+// Keep route IDs in records/details and the wire API, but group provider-facing controls.
+function providerGroup(value) {
+  return providerMark(value) === 'mistral' ? 'mistral' : value;
+}
+function groupedProviderStats(rows) {
+  var result = [], mistral;
+  rows.forEach(function(row) {
+    if (!row || providerGroup(row.key || row.provider || row.name) !== 'mistral') {
+      result.push(row);
+      return;
+    }
+    if (!mistral) {
+      mistral = {key:'mistral', requests:0, failures:0, total_tokens:0};
+      result.push(mistral);
+    }
+    mistral.requests += Number(row.requests || row.count) || 0;
+    mistral.failures += Number(row.failures) || 0;
+    mistral.total_tokens += Number(row.total_tokens) || 0;
+  });
+  return result;
+}
 function addKnownOption(knownMap, value) {
   if (value === null || value === undefined) return;
   var normalized = String(value).trim();
+  if (knownMap === knownProviders) normalized = providerGroup(normalized);
   if (normalized && normalized !== '-' && normalized !== 'undefined') knownMap[normalized] = true;
 }
 
@@ -1292,7 +1314,7 @@ function updateActiveFilterBadge() {
   var textEl = DOM.activeFilterText || document.getElementById('activeFilterText');
   var conditions = [];
   if (state.currentPreset !== 'today') conditions.push(t('period.' + state.currentPreset));
-  if (state.provider) conditions.push('Provider: ' + state.provider);
+  if (state.provider) conditions.push('Provider: ' + formatProvider(state.provider));
   if (state.endpoint) conditions.push('Endpoint: ' + state.endpoint);
   if (state.model) conditions.push('Model: ' + state.model);
   if (state.clientKeyTag) conditions.push(t('lbl.apiKey') + ': ' + formatClientKeyTag(state.clientKeyTag));
@@ -1324,7 +1346,8 @@ function buildQueryString(isRecords, cursor) {
   var params = [];
   if (state.fromRFC3339) params.push('from=' + encodeURIComponent(state.fromRFC3339));
   if (state.toRFC3339) params.push('to=' + encodeURIComponent(state.toRFC3339));
-  if (state.provider) params.push('provider=' + encodeURIComponent(state.provider));
+  if (state.provider === 'mistral') params.push('provider_group=mistral');
+  else if (state.provider) params.push('provider=' + encodeURIComponent(state.provider));
   if (state.model) params.push('model=' + encodeURIComponent(state.model));
   if (state.clientKeyTag) params.push('client_key_tag=' + encodeURIComponent(state.clientKeyTag));
   if (state.status) params.push('status=' + encodeURIComponent(state.status));
@@ -1654,6 +1677,7 @@ function loadData(appendRecords, forceReplace) {
   // Independent panels paint as soon as their own response arrives: a slow records
   // request must not hold the token KPIs/chart behind Promise.all (or vice versa).
   var summaryReq = appendRecords ? Promise.resolve(null) : fetchWithTimeout(summaryUrl, signal).then(function(summary) {
+    if (summary && Array.isArray(summary.by_provider)) summary.by_provider = groupedProviderStats(summary.by_provider);
     if (!currentRequest() || !progressive) return summary;
     state.pendingChanges=diffUsageSnapshots(previous, makeUsageSnapshot(summary, null));
     renderSummary(summary); state.pendingChanges=null; hideSkeletons();
@@ -1756,7 +1780,7 @@ function renderSummary(data) {
     reasoningTokens += (typeof item.reasoning_tokens === 'number' ? item.reasoning_tokens : 0);
     cachedTokens += (typeof item.cached_tokens === 'number' ? item.cached_tokens : 0);
 
-    var p = item.provider || 'unknown';
+    var p = providerGroup(item.provider) || 'unknown';
     providerMap[p] = (providerMap[p] || { requests: 0, failures: 0, tokens: 0 });
     providerMap[p].requests += (item.requests || 0);
     providerMap[p].failures += (item.failures || 0);

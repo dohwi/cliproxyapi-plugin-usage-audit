@@ -1824,3 +1824,62 @@ func TestOperationalTwoCorruptedLinesPreservationAndCursorStability(t *testing.T
 		t.Fatalf("resource records unexpected: %+v", resBody.Records)
 	}
 }
+
+func TestMistralGroupFilter(t *testing.T) {
+	t.Setenv("USAGE_AUDIT_DATA_DIR", t.TempDir())
+	callRegister(t)
+	for _, provider := range []string{"mistral-vibe", "openai-compatible-mistral-api", "mistral-api", "custom-mistral-api", "codex"} {
+		callUsageHandle(t, makeUsageRecord(provider, "shared", provider, 10, 5, true))
+	}
+	type result struct {
+		Total   int    `json:"total_count"`
+		Next    string `json:"next_cursor"`
+		Records []struct {
+			Provider string `json:"provider"`
+		} `json:"records"`
+	}
+	fetch := func(endpoint string, query map[string][]string) result {
+		t.Helper()
+		resp := callManagement(t, pluginapi.ManagementRequest{Method: "GET", Path: "/v0/management/plugins/usage-audit/" + endpoint, Query: query})
+		var r result
+		if resp.StatusCode != 200 || json.Unmarshal(resp.Body, &r) != nil {
+			t.Fatalf("%s: %d", endpoint, resp.StatusCode)
+		}
+		return r
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for fetch("records", nil).Total != 5 {
+		if time.Now().After(deadline) {
+			t.Fatal("records did not arrive")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	for _, endpoint := range []string{"records", "summary"} {
+		if fetch(endpoint, map[string][]string{"provider_group": {"mistral"}}).Total != 3 {
+			t.Fatalf("%s: wrong group total", endpoint)
+		}
+		if fetch(endpoint, map[string][]string{"provider": {"mistral-vibe"}}).Total != 1 {
+			t.Fatalf("%s: exact filter changed", endpoint)
+		}
+		if fetch(endpoint, map[string][]string{"provider_group": {"mistral"}, "model": {"other"}}).Total != 0 {
+			t.Fatalf("%s: ignored model", endpoint)
+		}
+	}
+	query := map[string][]string{"provider_group": {"mistral"}, "limit": {"2"}}
+	first := fetch("records", query)
+	if len(first.Records) != 2 || first.Next == "" {
+		t.Fatal("missing first page")
+	}
+	query["cursor"] = []string{first.Next}
+	second := fetch("records", query)
+	if len(second.Records) != 1 || second.Next != "" {
+		t.Fatal("wrong last page")
+	}
+	seen := map[string]bool{}
+	for _, row := range append(first.Records, second.Records...) {
+		seen[row.Provider] = true
+	}
+	if !seen["mistral-vibe"] || !seen["mistral-api"] || !seen["openai-compatible-mistral-api"] {
+		t.Fatal("missing raw route")
+	}
+}

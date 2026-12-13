@@ -19,7 +19,7 @@ func TestDashboardRefreshConsistencyNode(t *testing.T) {
 		t.Skip("node not found; skipping refresh consistency tests")
 	}
 	var functions []string
-	for _, name := range []string{"buildQueryString", "makeUsageSnapshot", "loadData", "loadMoreRecords"} {
+	for _, name := range []string{"providerMark", "providerGroup", "groupedProviderStats", "buildQueryString", "makeUsageSnapshot", "loadData", "loadMoreRecords"} {
 		functions = append(functions, mustExtractJSFunc(t, plugin.DashboardHTML, name))
 	}
 	for _, name := range []string{"snapshotFilterKey", "usageTone", "diffUsageSnapshots"} {

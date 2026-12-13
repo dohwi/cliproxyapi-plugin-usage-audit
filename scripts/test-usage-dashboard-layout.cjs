@@ -16,7 +16,7 @@ const LONG_ENDPOINT = '/enterprise/private/cluster/endpoint/resource/'.repeat(5)
 const now = new Date().toISOString();
 const metric = { provider: 'anthropic', model: LONG_MODEL, requests: 1234, failures: 3, input_tokens: 987654, fresh_input_tokens: 765432, output_tokens: 345678, cached_tokens: 222222, reasoning_tokens: 45678, total_tokens: 1333332 };
 const full = {
-  summary: { total_count: 1234, summary: [metric], by_api_key: Array.from({ length: 23 }, (_, i) => ({ ...metric, key: 'ClientTest' + String(i).padStart(2, '0') })), by_provider: [{ ...metric, key: 'anthropic' }], by_endpoint: [{ ...metric, key: LONG_ENDPOINT }], by_model: Array.from({ length: 10 }, (_, i) => ({ ...metric, key: i ? 'model-' + i : LONG_MODEL })), daily: [{ ...metric, key: now.slice(0, 10) }] },
+  summary: { total_count: 1234, summary: [metric], by_api_key: Array.from({ length: 23 }, (_, i) => ({ ...metric, key: 'ClientTest' + String(i).padStart(2, '0') })), by_provider: [{ ...metric, key: 'anthropic' }, {key:'mistral-vibe',requests:2,failures:1,total_tokens:21}, {key:'openai-compatible-mistral-api',requests:3,failures:1,total_tokens:42}], by_endpoint: [{ ...metric, key: LONG_ENDPOINT }], by_model: Array.from({ length: 10 }, (_, i) => ({ ...metric, key: i ? 'model-' + i : LONG_MODEL })), daily: [{ ...metric, key: now.slice(0, 10) }] },
   records: { has_more: true, next_cursor: 'fixture-cursor', records: Array.from({ length: 20 }, (_, i) => ({ id: 'record-' + i, client_key_tag: 'ClientTest00', requested_at: now, provider: i === 1 ? 'custom' : i === 2 ? 'antigravity' : 'anthropic', model: LONG_MODEL, endpoint: LONG_ENDPOINT, fresh_input: 765432, cached: 222222, output: 345678, total: 1333332, latency_ms: 1234, failed: i === 2 })) },
 };
 const empty = { summary: { total_count: 0, summary: [] }, records: { has_more: false, records: [] } };
@@ -201,6 +201,13 @@ async function preset(page, value, baseline) {
       await stable(page, baseline, 'invalid dates validation');
       await preset(page, 'today', baseline);
       assert(await page.locator('#errorBox').evaluate(el => el.classList.contains('is-hidden')), 'preset clears stale validation');
+      assert.deepEqual(await page.locator('#filterProvider option').evaluateAll(options => options.filter(o => /mistral/i.test(o.value)).map(o => o.textContent)), ['Mistral']);
+      const mistralRow = page.locator('#providerAggBody tr').filter({hasText:'Mistral'});
+      assert.equal(await mistralRow.count(), 1);
+      assert.deepEqual(await mistralRow.locator('td').allTextContents(), ['Mistral', '5', '2', '63']);
+      await chooseOption(page, 'filterProvider', 'mistral');
+      await settled(page);
+      assert(await page.evaluate(() => [true,false].every(records => new URLSearchParams(buildQueryString(records)).get('provider_group') === 'mistral')));
       for (const [id, value] of SELECTS) {
         await chooseOption(page, id, value);
         await settled(page); await stable(page, baseline, 'filter ' + id);

@@ -65,7 +65,7 @@ func (h *recordPageHeap) replaceOldest(index int) {
 }
 
 func hasNonTimeFilters(opts *store.FilterOptions) bool {
-	return opts.Provider != "" || opts.Model != "" || opts.Status != "" ||
+	return opts.Provider != "" || opts.ProviderGroup != "" || opts.Model != "" || opts.Status != "" ||
 		opts.Source != "" || opts.ExecutorType != "" || opts.Endpoint != "" || opts.AuthIndex != "" || opts.ClientKeyTag != ""
 }
 

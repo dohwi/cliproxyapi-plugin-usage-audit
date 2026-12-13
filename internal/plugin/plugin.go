@@ -34,7 +34,7 @@ import (
 
 const (
 	pluginName    = "usage-audit"
-	pluginVersion = "0.7.10"
+	pluginVersion = "0.7.11"
 	pluginAuthor  = "dohwi"
 	// pluginRepoURL is this plugin's own public repository, shown by the host and the plugin store.
 	pluginRepoURL = "https://github.com/dohwi/cliproxyapi-plugin-usage-audit"
@@ -843,6 +843,10 @@ func parseFilterOptions(query map[string][]string) (store.FilterOptions, error) 
 	}
 
 	opts.Provider = queryFirst(query, "provider")
+	opts.ProviderGroup = queryFirst(query, "provider_group")
+	if opts.ProviderGroup != "" && opts.ProviderGroup != "mistral" {
+		return opts, newAPIError(codeBadRequest, "invalid provider group")
+	}
 	opts.Model = queryFirst(query, "model")
 	opts.Source = queryFirst(query, "source")
 	opts.ExecutorType = queryFirst(query, "executor_type")
