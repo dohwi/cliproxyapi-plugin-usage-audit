@@ -94,19 +94,18 @@ const NATIVE = /한국어|简体中文|^\s*가(\s+A)?\s*$/;
           pressed: await page.locator('#languageToggle').getAttribute('data-current-lang'),
           label: await page.locator('#languageToggle').getAttribute('aria-label'),
         };
+        if (checks.heading !== 'Usage Audit' || await page.title() !== 'Usage Audit') fail.push(`${locale}/${lang}: product name changed`);
         if (checks.lang !== lang) fail.push(`${locale}/${lang}: html lang ${checks.lang}`);
         if (checks.pressed !== lang) fail.push(`${locale}/${lang}: pressed ${checks.pressed}`);
         if (checks.label !== verifyLanguagePlacement.MENU_LABEL[lang]) fail.push(`${locale}/${lang}: button label ${checks.label}`);
         if (lang === 'en') {
           const stray = text.split('\n').filter(l => (hangul(l) || han(l)) && !NATIVE.test(l));
           if (stray.length) fail.push(`${locale}/en: Korean left: ${JSON.stringify(stray.slice(0, 8))} | parts: ${JSON.stringify({vis: (await visible()).split('\n').filter(l => hangul(l) && !/한국어|^\s*가(\s+A)?\s*$/.test(l)).slice(0,4), cal: cal.split('\n').filter(hangul).slice(0,4), dlg: dialog.split(' ').filter(hangul).slice(0,4), calAria: hangul(calAria), where: await page.evaluate(() => { const o = []; document.querySelectorAll('*').forEach(e => { const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(''); if (/전체/.test(own) && e.tagName !== 'SCRIPT') o.push(e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 25) + ' vis=' + !!(e.offsetWidth || e.offsetHeight) + ' parent=' + (e.parentElement && e.parentElement.id)); }); return o; })})}`);
-          if (checks.heading !== 'Token Usage') fail.push(`en heading ${checks.heading}`);
           if (!/New input/.test(checks.th) || !/Latency/.test(checks.th)) fail.push('en table headers: ' + checks.th);
           if (!/Failed only/.test(checks.badge)) fail.push('en badge: ' + checks.badge);
           if (!/records/.test(checks.count)) fail.push('en count: ' + checks.count);
           if (!/Failed: /.test(checks.fail)) fail.push('en fail kpi: ' + checks.fail);
         } else if (lang === 'zh-CN') {
-          if (checks.heading !== 'Token 用量') fail.push(`zh heading ${checks.heading}`);
           if (!/新输入/.test(checks.th) || !/延迟/.test(checks.th)) fail.push('zh headers: ' + checks.th);
           if (!/仅失败/.test(checks.badge)) fail.push('zh badge: ' + checks.badge);
           if (!/条/.test(checks.count)) fail.push('zh count: ' + checks.count);
@@ -117,7 +116,6 @@ const NATIVE = /한국어|简体中文|^\s*가(\s+A)?\s*$/;
           const english = text.split('\n').filter(l => /\b(Total tokens|Request details|Load more|Previous month|Failed only|Recent requests|Overview)\b/.test(l));
           if (english.length) fail.push(`${locale}/zh-CN: English left: ${JSON.stringify(english.slice(0, 5))}`);
         } else {
-          if (checks.heading !== '토큰 사용량') fail.push(`ko heading ${checks.heading}`);
           if (!/신규 입력/.test(checks.th) || !/지연/.test(checks.th)) fail.push('ko headers: ' + checks.th);
           if (!/실패만/.test(checks.badge)) fail.push('ko badge: ' + checks.badge);
           const english = text.split('\n').filter(l => /\b(Total tokens|Request details|Load more|Previous month|Failed only)\b/.test(l) || (han(l) && !NATIVE.test(l)));

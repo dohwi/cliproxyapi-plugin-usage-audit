@@ -1013,11 +1013,14 @@
     .records-mobile-hint { display: block; margin: 4px 0 0; color: var(--text-secondary); font-size: 0.75rem; }
     th, td { padding: 7px 9px; }
   }
-  @media (max-width: 359px) {
-    .page-heading-brand { gap: 8px; }
+  @media (max-width: 429px) {
+    .page-heading, .page-heading-brand { gap: 8px; }
     .page-heading-actions { gap: 4px; }
     .page-logo { width: 32px; height: 32px; }
     .page-heading h1 { font-size: 18px; }
+  }
+  @media (max-width: 359px) {
+    .page-heading h1 { font-size: 16px; line-height: 20px; }
     .custom-dates { gap: 4px; }
     .custom-dates .input { padding: 0 2px; font-size: 0.8125rem; }
     .preset-btn { font-size: 0.8125rem; }

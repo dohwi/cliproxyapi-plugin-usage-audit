@@ -121,7 +121,7 @@ function assertMenu(m, where) {
   assert.ok(m.box[0] >= 0 && m.box[1] >= 0 && m.box[2] <= m.vw && m.box[3] <= m.vh, where + ': menu inside the viewport ' + JSON.stringify(m.box) + ' vw=' + m.vw);
   assert.ok(m.buttonTop >= 88 - 0.5, where + ': language button below y=88 (' + m.buttonTop + ')');
 }
-const ZH_TITLE = 'Token 用量仪表盘', KO_TITLE = '토큰 사용량 대시보드';
+const PRODUCT_NAME = 'Usage Audit';
 const zustand = l => JSON.stringify({ state: { language: l }, version: 0 });
 const cleanCSP = async (s, where) => { const inner = await s.frame.evaluate(() => window.__csp || []); assert.deepEqual([...s.violations, ...inner], [], where + ': CSP violations'); assert.deepEqual(s.errors, [], where + ': page errors'); };
 
@@ -136,8 +136,8 @@ const cleanCSP = async (s, where) => { const inner = await s.frame.evaluate(() =
       const s = await open(browser, { width, hostLang: 'zh-CN', storage: { 'cli-proxy-language': zustand('zh-CN') } });
       await s.frame.waitForSelector('#recordsBody tr.ui-table-row');
       assert.equal(await lang(s.frame), 'zh-CN', `${width}: follows console zh-CN`);
-      assert.equal(await s.frame.evaluate(() => document.title), ZH_TITLE);
-      assert.equal(await s.frame.textContent('h1'), 'Token 用量');
+      assert.equal(await s.frame.evaluate(() => document.title), PRODUCT_NAME);
+      assert.equal(await s.frame.textContent('h1'), PRODUCT_NAME);
       assert.equal(await s.frame.getAttribute('#languageToggle', 'aria-label'), '语言：简体中文');
       // Both requests use the same pseudonymous tag. Untagged history has a separate option.
       const chooseKey = async (label, tag) => {
@@ -229,7 +229,7 @@ const cleanCSP = async (s, where) => { const inner = await s.frame.evaluate(() =
       const s = await open(browser, { width: 1280, hostLang: 'ko', storage: { cpa_plugin_lang: 'en', cpa_plugin_lang_host: 'ko' } });
       await s.frame.waitForSelector('#recordsBody tr.ui-table-row');
       assert.equal(await lang(s.frame), 'ko', 'old keys ignored: auto follows console ko');
-      assert.equal(await s.frame.evaluate(() => document.title), KO_TITLE);
+      assert.equal(await s.frame.evaluate(() => document.title), PRODUCT_NAME);
       const koLabel = await s.frame.evaluate(() => [...document.querySelectorAll('#chartArea svg text')].map(t => t.textContent).filter(t => /\d/.test(t)).pop() || '');
       assert.match(koLabel, /^\d{1,2}\. \d{1,2}\.$/, `ko chart label uses the UI locale (${koLabel})`);
       // Console changes live (parent <html lang> mutation) → follow.
@@ -258,7 +258,7 @@ const cleanCSP = async (s, where) => { const inner = await s.frame.evaluate(() =
       await waitLang(frame, 'ko');
       await s.page.evaluate(() => document.documentElement.setAttribute('lang', 'zh-CN'));
       await waitLang(frame, 'zh-CN');
-      assert.equal(await frame.evaluate(() => document.title), ZH_TITLE);
+      assert.equal(await frame.evaluate(() => document.title), PRODUCT_NAME);
       assert.equal(await frame.evaluate(() => localStorage.getItem('cpa_plugin_language')), 'auto');
       // Server error codes are shown in the UI language.
       await s.ctx.route(u => u.pathname.endsWith('/data/summary'), route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'summary range must be ordered and at most 366 days', code: 'summary_range_too_large' }) }));

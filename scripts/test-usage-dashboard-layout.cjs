@@ -126,7 +126,7 @@ async function preset(page, value, baseline) {
         const labels = [...document.querySelectorAll('.filter-field')].map(el => ({ label: el.querySelector('label').getBoundingClientRect().bottom, control: el.querySelector('.ui-select-trigger').getBoundingClientRect().top, forTarget: el.querySelector('label').htmlFor, trigger: el.querySelector('.ui-select-trigger').id, hiddenSelect: el.querySelector(':scope select[hidden]').getBoundingClientRect().width }));
         return { groups, recordsWidth: records.width, mainWidth: main.width, labels, heading: document.querySelector('h1').textContent };
       });
-      assert.equal(visual.heading, '토큰 사용량');
+      assert.equal(visual.heading, 'Usage Audit');
       assert(Math.max(...visual.groups) - Math.min(...visual.groups) <= 1, 'uniform semantic summary cards');
       assert(Math.abs(visual.recordsWidth - visual.mainWidth) <= 1, 'request ledger gets full available width');
       visual.labels.forEach(pair => {

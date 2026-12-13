@@ -27,10 +27,10 @@ func TestDashboardHTMLIntegrityAndElements(t *testing.T) {
 	body := string(resp.Body)
 
 	// 1. Title & Header verification
-	if !strings.Contains(body, "<title>Token Usage Dashboard</title>") || !strings.Contains(body, `<html lang="en"`) { // static default matches <html lang="en">; localized at runtime
+	if !strings.Contains(body, "<title>Usage Audit</title>") || !strings.Contains(body, `<html lang="en"`) {
 		t.Errorf("Dashboard HTML must pair <html lang=\"en\"> with the English title")
 	}
-	if strings.Count(body, `<h1 data-i18n="page.heading">토큰 사용량</h1>`) != 1 {
+	if strings.Count(body, `<h1>Usage Audit</h1>`) != 1 {
 		t.Errorf("Dashboard HTML must render one visible page heading")
 	}
 	if strings.Contains(body, "Usage Audit 대시보드") {

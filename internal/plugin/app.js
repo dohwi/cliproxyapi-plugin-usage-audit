@@ -9,8 +9,6 @@ var pendingDohwiTableUpdates = [];
 var THEME_KEY = 'cpa_plugin_theme';
 var I18N = {
   ko: {
-    'page.title': '토큰 사용량 대시보드',
-    'page.heading': '토큰 사용량',
     'lang.menu': '언어',
     'lang.auto': 'CLIProxyAPI 설정 따르기',
     'refresh': '새로고침',
@@ -214,8 +212,6 @@ var I18N = {
     'dlg.ttft': '첫 토큰 시간'
   },
   en: {
-    'page.title': 'Token Usage Dashboard',
-    'page.heading': 'Token Usage',
     'lang.menu': 'Language',
     'lang.auto': 'Follow CLIProxyAPI',
     'refresh': 'Refresh',
@@ -420,8 +416,6 @@ var I18N = {
     'dlg.ttft': 'TTFT (time to first token)'
   },
   'zh-CN': {
-    'page.title': 'Token 用量仪表盘',
-    'page.heading': 'Token 用量',
     'lang.menu': '语言',
     'lang.auto': '跟随 CLIProxyAPI',
     'refresh': '刷新',
@@ -823,7 +817,6 @@ function applyStaticI18n() {
   if (typeof document === 'undefined') return;
   var root = document.documentElement;
   if (root && root.setAttribute) root.setAttribute('lang', currentLang);
-  try { document.title = t('page.title'); } catch (e) {}
   eachNode('[data-i18n]', function(el) { el.textContent = t(el.getAttribute('data-i18n')); });
   eachNode('[data-i18n-aria]', function(el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
   eachNode('[data-i18n-title]', function(el) { el.setAttribute('title', t(el.getAttribute('data-i18n-title'))); });

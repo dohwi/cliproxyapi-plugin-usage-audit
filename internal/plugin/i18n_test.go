@@ -234,7 +234,7 @@ function makeCtx(opts) {
   win.MutationObserver = function(fn) { this.observe = () => observers.push(fn); };
   const nav = opts.nav ? { languages: opts.nav, language: opts.nav[0] } : {};
   const ctx = { console, Math, Date, JSON, Object, String, Number, isNaN, Intl, window: win, navigator: nav, MutationObserver: win.MutationObserver,
-    document: { documentElement: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, title: '', querySelectorAll: () => [], getElementById: () => null },
+    document: { documentElement: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }, title: 'Usage Audit', querySelectorAll: () => [], getElementById: () => null },
     DOM: {}, state: {}, extractFilterOptions() {}, updateSelectTitle() {}, updateActiveFilterBadge() {},
     renderSummary() {}, paintRecords() {}, showRecordDetail() {},
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { writes.push(k); store[k] = String(v); } } };
@@ -248,7 +248,7 @@ assert(makeCtx({ nav: ['zh-TW'] }).ctx.currentLang === 'zh-CN', 'zh-TW browser s
 assert(makeCtx({ nav: ['fr-FR'] }).ctx.currentLang === 'en', 'unsupported browser language falls back to en');
 let r = makeCtx({ parentLang: 'zh-CN' });
 let c = r.ctx;
-assert(c.currentLang === 'zh-CN' && c.document.documentElement.attrs.lang === 'zh-CN' && c.document.title === 'Token 用量仪表盘', 'zh-CN on load: lang + title');
+assert(c.currentLang === 'zh-CN' && c.document.documentElement.attrs.lang === 'zh-CN' && c.document.title === 'Usage Audit', 'zh-CN on load: lang + title');
 assert(c.uiLocale() === 'zh-CN', 'zh locale');
 assert(c.t('chart.summary', { d: 3, r: '36', m: '12' }) === '3 天 · 共 36 次请求 · 峰值 12 次', 'zh chart summary: ' + c.t('chart.summary', { d: 3, r: '36', m: '12' }));
 assert(c.kvLabel('lbl.requests', '1,234') === '请求总数：1,234', 'zh kv label');
