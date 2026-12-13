@@ -119,14 +119,14 @@ html = html.replace(/<style data-dohwi-ui="native">[\s\S]*?<\/style>/, `<style d
   #recordsTableMount .ui-table { min-width: 1100px; }
   /* Widths sum to 100%: model column is 19% so claude-3-5-sonnet-20241022 fits from 1200px up. */
   #recordsTableMount .ui-table-head:first-child { width: 14%; }
-  #recordsTableMount .ui-table-head:nth-child(2) { width: 8%; }
-  #recordsTableMount .ui-table-head:nth-child(3) { width: 9%; }
+  #recordsTableMount .ui-table-head:nth-child(2) { width: 11%; }
+  #recordsTableMount .ui-table-head:nth-child(3) { width: 8%; }
   #recordsTableMount .ui-table-head:nth-child(4) { width: 19%; }
   #recordsTableMount .ui-table-head:nth-child(5) { width: 9%; }
   #recordsTableMount .ui-table-head:nth-child(6), #recordsTableMount .ui-table-head:nth-child(7) { width: 8%; }
   #recordsTableMount .ui-table-head:nth-child(8) { width: 9%; }
   #recordsTableMount .ui-table-head:nth-child(9) { width: 7%; }
-  #recordsTableMount .ui-table-head:nth-child(10) { width: 9%; }
+  #recordsTableMount .ui-table-head:nth-child(10) { width: 7%; }
   /* Desktop/tablet records table: text columns left, numeric columns right, status centered; header and value share alignment and padding. */
   @media (min-width: 768px) {
     #recordsPanel .usage-table-scroll .ui-table-head, #recordsPanel .usage-table-scroll .ui-table-cell { padding-inline: 12px; }
@@ -141,12 +141,12 @@ html = html.replace(/<style data-dohwi-ui="native">[\s\S]*?<\/style>/, `<style d
     #recordsPanel .usage-table-scroll .ui-table-head, #recordsPanel .usage-table-scroll .ui-table-cell { padding-inline: 6px; }
     #recordsPanel .usage-table-scroll .ui-table-head { font-size: .72rem; letter-spacing: -.01em; }
     #recordsPanel .ui-table-head:first-child { width: 9%; }
-    #recordsPanel .ui-table-head:nth-child(2) { width: 11%; }
+    #recordsPanel .ui-table-head:nth-child(2) { width: 15%; }
     #recordsPanel .ui-table-head:nth-child(4) { width: 30%; }
     #recordsPanel .ui-table-head:nth-child(5) { width: 11%; }
     #recordsPanel .ui-table-head:nth-child(6), #recordsPanel .ui-table-head:nth-child(7) { width: 8%; }
     #recordsPanel .ui-table-head:nth-child(8) { width: 9%; }
-    #recordsPanel .ui-table-head:nth-child(10) { width: 14%; }
+    #recordsPanel .ui-table-head:nth-child(10) { width: 10%; }
     #recordsPanel .usage-table-scroll .ui-table-cell { font-size: .78rem; }
     #recordsPanel .ui-table-cell:nth-child(10) .badge { padding-inline: 6px; }
   }

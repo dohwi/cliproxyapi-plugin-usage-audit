@@ -16,3 +16,7 @@ The embedded dashboard serves local WOFF2 assets. Copyright information below is
 [SUIT upstream](https://github.com/sunn-us/SUIT) · [Manrope family](https://github.com/google/fonts/tree/main/ofl/manrope) · [Asset provenance](internal/plugin/assets/fonts/PROVENANCE.txt).
 
 The repository's own source code is licensed under the MIT License (see [LICENSE](LICENSE)). The CLIProxyAPI SDK and the bundled fonts above keep their own licenses.
+
+## Provider marks
+
+The dashboard embeds SVG marks from `@lobehub/icons-static-svg` 1.107.0. The MIT notice is included in `internal/plugin/style.css`.

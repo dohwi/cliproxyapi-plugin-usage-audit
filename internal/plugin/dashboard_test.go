@@ -378,24 +378,21 @@ func TestFormatProviderBehavior(t *testing.T) {
 		t.Skip("node not found; skipping formatProvider test")
 	}
 
-	jsScript := `
-function formatProvider(val) {
-  if (!val) return '-';
-  var s = String(val).trim();
-  var low = s.toLowerCase();
-  if (low === 'openai compatible-b.ai' || low === 'compatible-b.ai' || low === 'openai-compatible-b.ai') {
-    return 'b.ai';
-  }
-  return s;
-}
+	// Exercise the actual display mapper instead of a copy of its implementation.
+	mapper := regexp.MustCompile(`(?s)function formatProvider\(val\) \{.*?\n\}`).FindString(plugin.DashboardHTML)
+	if mapper == "" {
+		t.Fatal("provider formatter not found")
+	}
+	jsScript := mapper + `
 
 const tests = [
   { in: 'openai compatible-b.ai', want: 'b.ai' },
   { in: 'compatible-b.ai', want: 'b.ai' },
   { in: 'openai-compatible-b.ai', want: 'b.ai' },
   { in: ' OpenAI Compatible-B.ai ', want: 'b.ai' },
-  { in: 'antigravity', want: 'antigravity' },
-  { in: 'anthropic', want: 'anthropic' },
+  { in: 'antigravity', want: 'Antigravity' },
+  { in: 'anthropic', want: 'Anthropic' },
+  { in: 'openai-compatible-mistral-api', want: 'Mistral API' },
   { in: '', want: '-' },
   { in: null, want: '-' },
 ];

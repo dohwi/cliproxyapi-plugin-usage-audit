@@ -1063,11 +1063,46 @@ function recordModelMeta(rec) {
   return {text: text, title: tips.length ? text + ' (' + tips.join(', ') + ')' : text};
 }
 
+// Match known provider IDs only. A compatible transport is not an OpenAI account.
+function providerMark(value) {
+  switch (String(value || '').trim().toLowerCase()) {
+    case 'claude': case 'anthropic': case 'claude:api': return 'claude';
+    case 'codex': case 'openai': case 'openai-api': return 'openai';
+    case 'antigravity': case 'agy': return 'antigravity';
+    case 'gemini': case 'gemini-cli': case 'gemini cli': case 'google': return 'gemini';
+    case 'mistral': case 'mistral-vibe': case 'mistral-api': case 'mistral vibe': case 'mistral api':
+    case 'openai-compatible-mistral-api': return 'mistral';
+    case 'deepseek': return 'deepseek';
+    case 'qwen': return 'qwen';
+    case 'z.ai': case 'zai': return 'zai';
+    default: return '';
+  }
+}
+
+// Only model-only views use model families; request rows show the actual provider.
+function modelMark(value) {
+  var match = /^(claude|gpt|gemini|mistral|deepseek|qwen|glm|zai)(?:[-.0-9]|$)/i.exec(String(value || ''));
+  if (!match) return '';
+  var family = match[1].toLowerCase();
+  return family === 'gpt' ? 'openai' : family === 'glm' ? 'zai' : family;
+}
+
 // Provider display mapper: trims/lowers and turns compatible-b.ai aliases into "b.ai"
 function formatProvider(val) {
   if (!val) return '-';
   var s = String(val).trim();
   var low = s.toLowerCase();
+  switch (low) {
+    case 'claude': return 'Claude';
+    case 'anthropic': return 'Anthropic';
+    case 'codex': return 'Codex';
+    case 'openai': return 'OpenAI';
+    case 'antigravity': case 'agy': return 'Antigravity';
+    case 'gemini': return 'Gemini';
+    case 'gemini-cli': return 'Gemini CLI';
+    case 'mistral-vibe': return 'Mistral Vibe';
+    case 'openai-compatible-mistral-api': case 'mistral-api': return 'Mistral API';
+  }
   if (low === 'openai compatible-b.ai' || low === 'compatible-b.ai' || low === 'openai-compatible-b.ai') {
     return 'b.ai';
   }
@@ -1921,8 +1956,10 @@ function renderChartFromDaily(dailyMap) {
 }
 function updateBreakdownTable(mount, rows) {
   var cells = rows.map(function(r) {
+    var mark = mount === 'providerAggTableMount' ? providerMark(r.name) :
+      mount === 'modelAggTableMount' ? modelMark(r.name) : '';
     var changes=state.pendingChanges&&state.pendingChanges.rows;
-    function cell(text,className,field,label) { var key=r.rawKey+':'+field;return {text:text,className:className,title:field?null:String(r.name),changeKey:field?key:null,tone:field&&changes&&changes[key]||null,label:label}; }
+    function cell(text,className,field,label) { var key=r.rawKey+':'+field;return {text:text,brand:field?'':mark,className:className,title:field?null:String(r.name),changeKey:field?key:null,tone:field&&changes&&changes[key]||null,label:label}; }
     return {key:r.rawKey,cells:[cell(String(r.name),'cell-ellipsis',null),cell(formatExactNumber(r.requests),'text-right','requests',t('th.requests')),cell(formatExactNumber(r.failures),'text-right','failures',t('th.failed')),cell(formatExactNumber(r.tokens),'text-right','tokens',t('th.tokens'))]};
   });
   if (window.renderDohwiTable) window.renderDohwiTable(mount, cells, t('empty.data'));
@@ -2036,12 +2073,12 @@ function paintRecords() {
     var parsedTime=new Date(rawT), mobileTime=Number.isNaN(parsedTime.getTime())?'—':parsedTime.toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit',hour12:false}); // mobileTime.textContent, timeCell.title=formatDateTime(rawT)
     // Compose semantic UI Table cells without HTML string concatenation (legacy: mobileTime.textContent). // mobileTime.textContent, timeCell.title=formatDateTime(rawT)
     var statusCell={badge:{text:failed?t('rec.failed'):t('rec.success'),className:'badge '+(failed?'badge-fail':'badge-success')},tone:changes&&changes[recordKey]||null,label:t('rec.status')};
-    var modelMeta=recordModelMeta(rec);
+    var modelMeta=recordModelMeta(rec), brand=providerMark(rawProv);
     return {key:String(rec.id||rec.request_id||rawT||idx),dataIndex:idx,tabIndex:0,onClick:function(e){showRecordDetail(idx,e.currentTarget);},onKeyDown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showRecordDetail(idx,e.currentTarget);}},cells:[
       {time:{full:formatDateTime(rawT),mobile:mobileTime},title:formatDateTime(rawT)},
-      {text:displayProv,className:'cell-ellipsis',title:displayProv},
+      {text:displayProv,brand:brand,className:'cell-ellipsis',title:displayProv},
       {text:String(endpoint),className:'cell-ellipsis',title:String(endpoint)},
-      {text:String(model),className:'cell-ellipsis',title:modelMeta?String(model)+' · '+modelMeta.text:String(model),meta:modelMeta},
+      {text:String(model),className:'cell-ellipsis',title:modelMeta?String(model)+' · '+modelMeta.text:String(model),meta:modelMeta,mobileProvider:brand?{brand:brand,label:displayProv}:null},
       {text:formatExactNumber(rec.fresh_input != null ? rec.fresh_input : null),className:'num-cell num-input'},
       {text:formatExactNumber(rec.cached),className:'num-cell num-input'},
       {text:formatExactNumber(rec.output != null ? rec.output : null),className:'num-cell num-output'},
@@ -2227,6 +2264,19 @@ function loadMoreRecords() {
 }
 // Record detail modal: focus-safe dialog/sheet with reversible body scroll lock.
 function detailRow(key, value, className, sub) { var row=document.createElement('div'), keyEl=document.createElement('div'), valueEl=document.createElement('div');row.className='detail-row';keyEl.className='detail-key';keyEl.textContent=key;valueEl.className='detail-val'+(className?' '+className:'');valueEl.textContent=value;if(sub){var subEl=document.createElement('small');subEl.className='detail-val-sub';subEl.textContent=sub;valueEl.appendChild(subEl);}row.appendChild(keyEl);row.appendChild(valueEl);return row; }
+function providerDetailRow(raw, label) {
+  var row = detailRow(t('lbl.provider'), label + (String(raw).toLowerCase() === label.toLowerCase() ? '' : ' (' + raw + ')'));
+  var brand = providerMark(raw);
+  if (brand) {
+    var mark = document.createElement('span');
+    mark.className = 'brand-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.setAttribute('data-brand', brand);
+    var value = row.lastElementChild;
+    value.insertBefore(mark, value.firstChild);
+  }
+  return row;
+}
 function detailSection(title, rows, extraClass) { var section=document.createElement('section'), heading=document.createElement('div');section.className='detail-section'+(extraClass?' '+extraClass:'');heading.className='detail-section-title';heading.textContent=title;section.appendChild(heading);rows.forEach(function(row){section.appendChild(row);});return section; }
 function lockBodyScroll() { if (state.dialogScrollLock) return; state.dialogScrollLock={overflow:document.body.style.overflow,paddingRight:document.body.style.paddingRight}; var gutter=typeof getComputedStyle==='function'?getComputedStyle(document.documentElement).scrollbarGutter:'';var width=gutter&&gutter.indexOf('stable')!==-1?0:window.innerWidth-document.documentElement.clientWidth; document.body.style.overflow='hidden'; if(width>0)document.body.style.paddingRight=width+'px'; }
 function unlockBodyScroll() { if(!state.dialogScrollLock)return; document.body.style.overflow=state.dialogScrollLock.overflow;document.body.style.paddingRight=state.dialogScrollLock.paddingRight;state.dialogScrollLock=null; }
@@ -2341,7 +2391,7 @@ function renderRecordDetailBody(rec) {
   body.replaceChildren();
   var grid=document.createElement('div');
   grid.className='detail-grid';
-  var basic = detailSection(t('dlg.basic'),[detailRow(t('dlg.time'),formatDateTime(rawT),'detail-val-time',String(rawT||'-')),detailRow(t('dlg.status'),failed?t('rec.failed'):t('rec.success')),detailRow(t('dlg.failureStatus'),String(rec.failure_status||'-')),detailRow(t('lbl.provider'),displayProv+(rawProv!==displayProv?' ('+String(rawProv)+')':'')),detailRow(t('lbl.model'),String(model)),detailRow(t('dlg.alias'),String(alias)),detailThinkingRow(rec),detailTierRow(rec),detailRow(t('dlg.endpointSource'),String(endpoint))]);
+  var basic = detailSection(t('dlg.basic'),[detailRow(t('dlg.time'),formatDateTime(rawT),'detail-val-time',String(rawT||'-')),detailRow(t('dlg.status'),failed?t('rec.failed'):t('rec.success')),detailRow(t('dlg.failureStatus'),String(rec.failure_status||'-')),providerDetailRow(rawProv,displayProv),detailRow(t('lbl.model'),String(model)),detailRow(t('dlg.alias'),String(alias)),detailThinkingRow(rec),detailTierRow(rec),detailRow(t('dlg.endpointSource'),String(endpoint))]);
   if (rec.client_key_tag) basic.appendChild(detailRow(t('dlg.clientKey'), rec.client_key_tag, 'detail-val-mono'));
   grid.appendChild(basic);
   grid.appendChild(detailSection(t('dlg.tokens'),[detailRow(t('dlg.total'),formatExactNumber(rec.total != null?rec.total:null)),detailRow(t('dlg.input'),formatExactNumber(rec.input != null?rec.input:null),'num-input'),detailRow(t('dlg.fresh'),formatExactNumber(rec.fresh_input != null?rec.fresh_input:null),'num-input'),detailRow(t('dlg.output'),formatExactNumber(rec.output != null?rec.output:null),'num-output'),detailRow(t('dlg.reasoning'),formatExactNumber(rec.reasoning != null?rec.reasoning:0)),detailRow(t('dlg.cached'),formatExactNumber(rec.cached != null?rec.cached:0)),detailRow(t('dlg.latency'),latency),detailRow(t('dlg.ttft'),ttft)]));

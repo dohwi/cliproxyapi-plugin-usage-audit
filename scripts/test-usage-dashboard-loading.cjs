@@ -6,7 +6,7 @@ const fs=require('node:fs'); const path=require('node:path'); const assert=requi
 const root=path.resolve(__dirname,'..');
 const html=require('./lib/dashboard-html.cjs').readDashboardHTML(root);
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-(async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE || undefined,args:['--no-sandbox']});try{
   for(const slow of ['records','summary']) {
     const page=await browser.newPage({viewport:{width:1440,height:1000},locale:'ko-KR'}); const errors=[]; page.on('pageerror',e=>errors.push(e.message));
     await seedKey(page);
@@ -43,6 +43,8 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     const url=new URL(route.request().url());
     if(route.request().resourceType()==='document')return route.fulfill({contentType:'text/html',body:html});
     if(url.pathname.includes('/assets/'))return route.fulfill({body:fs.readFileSync(root+'/internal/plugin/assets/fonts/'+path.basename(url.pathname))});
+    // Account metadata is fetched separately after the first authorized response.
+    if (url.pathname === '/v0/management/auth-files') return route.fulfill({json:{files:[]}});
     calls++;
     const old=url.searchParams.get('from')!=='2000-01-01T00:00:00.000Z'; await pause(old?1000:20);
     const payload=url.pathname.endsWith('/summary')?{total_count:old?1:2,summary:[{total_tokens:old?111:222}]}:{records:[{id:old?'old':'new',requested_at:new Date().toISOString(),provider:'codex'}]};

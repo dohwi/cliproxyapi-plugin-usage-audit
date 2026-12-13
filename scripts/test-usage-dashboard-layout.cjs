@@ -17,7 +17,7 @@ const now = new Date().toISOString();
 const metric = { provider: 'anthropic', model: LONG_MODEL, requests: 1234, failures: 3, input_tokens: 987654, fresh_input_tokens: 765432, output_tokens: 345678, cached_tokens: 222222, reasoning_tokens: 45678, total_tokens: 1333332 };
 const full = {
   summary: { total_count: 1234, summary: [metric], by_api_key: Array.from({ length: 23 }, (_, i) => ({ ...metric, key: 'ClientTest' + String(i).padStart(2, '0') })), by_provider: [{ ...metric, key: 'anthropic' }], by_endpoint: [{ ...metric, key: LONG_ENDPOINT }], by_model: Array.from({ length: 10 }, (_, i) => ({ ...metric, key: i ? 'model-' + i : LONG_MODEL })), daily: [{ ...metric, key: now.slice(0, 10) }] },
-  records: { has_more: true, next_cursor: 'fixture-cursor', records: Array.from({ length: 20 }, (_, i) => ({ id: 'record-' + i, client_key_tag: 'ClientTest00', requested_at: now, provider: 'anthropic', model: LONG_MODEL, endpoint: LONG_ENDPOINT, fresh_input: 765432, cached: 222222, output: 345678, total: 1333332, latency_ms: 1234, failed: i === 2 })) },
+  records: { has_more: true, next_cursor: 'fixture-cursor', records: Array.from({ length: 20 }, (_, i) => ({ id: 'record-' + i, client_key_tag: 'ClientTest00', requested_at: now, provider: i === 1 ? 'custom' : i === 2 ? 'antigravity' : 'anthropic', model: LONG_MODEL, endpoint: LONG_ENDPOINT, fresh_input: 765432, cached: 222222, output: 345678, total: 1333332, latency_ms: 1234, failed: i === 2 })) },
 };
 const empty = { summary: { total_count: 0, summary: [] }, records: { has_more: false, records: [] } };
 const SELECTS = [['filterProvider', 'anthropic'], ['filterEndpoint', LONG_ENDPOINT], ['filterModel', LONG_MODEL], ['filterApiKey', 'ClientTest00'], ['filterStatus', 'failed']];
@@ -208,6 +208,13 @@ async function preset(page, value, baseline) {
       // Radix Select: the listbox is a portal, options take real DOM focus (no aria-activedescendant) and Escape restores the trigger.
       const providerTrigger = page.locator('#filterProviderTrigger');
       await providerTrigger.evaluate(el => el.scrollIntoView({ block: 'start' }));
+      assert.equal(await providerTrigger.locator('.brand-mark[data-brand=claude]').count(), 1);
+      assert.equal(await page.locator('#filterModelTrigger .brand-mark[data-brand=claude]').count(), 1);
+      assert.equal(await page.locator('#recordsBody tr:first-child .brand-mark[data-brand=claude]:visible').count(), 1);
+      assert.equal(await page.locator('#recordsBody tr:nth-child(2) .brand-mark').count(), 0, 'custom provider never borrows a model logo');
+      assert.equal(await page.locator('#recordsBody tr:nth-child(3) .brand-mark[data-brand=antigravity]:visible').count(), 1, 'route, not model');
+      assert.equal(await page.locator('#providerAggBody .brand-mark[data-brand=claude]').count(), 1);
+      assert.deepEqual(await page.evaluate(() => [providerMark('openai-compatible-mistral-api'), modelMark('deepseek-4.1-flash'), providerMark('custom-claude'), modelMark('unrelated')]), ['mistral', 'deepseek', '', '']);
       await providerTrigger.focus();
       await page.keyboard.press('Enter');
       const listbox = page.getByRole('listbox');
@@ -286,6 +293,7 @@ async function preset(page, value, baseline) {
       // Dialog scroll locking must not double-compensate a reserved scrollbar gutter.
       await page.locator('#recordsBody tr[data-index]').first().press('Enter'); await page.waitForSelector('#detailOverlay.open'); await settled(page); await stable(page, baseline, 'record dialog open');
       assert.match(await page.locator('#dialogBody').innerText(), /ClientTest00/);
+      assert.equal(await page.locator('#dialogBody .brand-mark[data-brand=claude]').count(), 1);
       await page.keyboard.press('Escape'); await settled(page); await stable(page, baseline, 'record dialog closed');
       assert.deepEqual(errors, [], 'no runtime errors');
       if (process.env.SCREENSHOT_DIR) {

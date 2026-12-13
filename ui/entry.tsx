@@ -64,14 +64,26 @@ watchValue(from, renderDate); watchValue(to, renderDate);
 flushSync(renderDate);
 
 // Use the exported dohwi-ui Table primitives for all table semantics and structure.
-type TableCellData = { text?: string; content?: React.ReactNode; time?: {full:string; mobile:string}; badge?: {text:string; className:string}; meta?: {text:string; title?:string}; className?: string; title?: string; changeKey?: string; tone?: string; label?: string; colSpan?: number };
+declare function providerMark(value: string): string;
+declare function modelMark(value: string): string;
+function mark(brand?: string) {
+  return brand ? <span aria-hidden="true" className="brand-mark" data-brand={brand} /> : null;
+}
+type TableCellData = { brand?: string; mobileProvider?: {brand:string; label:string} | null; text?: string; content?: React.ReactNode; time?: {full:string; mobile:string}; badge?: {text:string; className:string}; meta?: {text:string; title?:string}; className?: string; title?: string; changeKey?: string; tone?: string; label?: string; colSpan?: number };
 type TableRowData = { key: string; cells: TableCellData[]; onClick?: (event: React.MouseEvent<HTMLTableRowElement>) => void; onKeyDown?: (event: React.KeyboardEvent<HTMLTableRowElement>) => void; tabIndex?: number; dataIndex?: number };
 type TableViewProps = { mountId: string; tableId: string; bodyId: string; label: string; wrapperClass: string; headers: Array<{text:string; className?:string}>; rows: TableRowData[]; emptyText?: string; tableClass?: string };
 const tableRoots = new Map<string, ReturnType<typeof createRoot>>();
 function cellContent(cell: TableCellData) {
+  if (cell.brand) return <>{mark(cell.brand)}{cell.text}</>;
   if (cell.time) return <><span className="record-time-full">{cell.time.full}</span><span className="record-time-mobile">{cell.time.mobile}</span></>;
   if (cell.badge) return <span className={cell.badge.className}>{cell.badge.text}</span>;
-  if (cell.meta && cell.meta.text) return <span className="model-cell-stack"><span className="cell-clamp">{cell.text ?? ''}</span><span className="model-cell-meta" title={cell.meta.title}>{cell.meta.text}</span></span>;
+  if (cell.meta?.text || cell.mobileProvider) return <span className="model-cell-stack">
+    <span className="cell-clamp">{cell.text ?? ''}</span>
+    {cell.mobileProvider && <span className="record-provider-mobile" title={cell.mobileProvider.label}>
+      {mark(cell.mobileProvider.brand)}{cell.mobileProvider.label}
+    </span>}
+    {cell.meta?.text && <span className="model-cell-meta" title={cell.meta.title}>{cell.meta.text}</span>}
+  </span>;
   return cell.content ?? cell.text ?? ''; // cellContent(cell); title={cell.title}; flashValue(el,cell.tone,cell.label)
 }
 const EMPTY_ICONS: Record<string, React.ReactNode> = {
@@ -93,7 +105,7 @@ function TableView({tableId, bodyId, label, wrapperClass, headers, rows, emptyTe
         {rows.length ? rows.map(row=><TableRow key={row.key} tabIndex={row.tabIndex} data-index={row.dataIndex} data-row-key={row.key} onClick={row.onClick} onKeyDown={row.onKeyDown}>
           {row.cells.map((cell, i)=><TableCell key={i} colSpan={cell.colSpan} className={cell.className} title={cell.title} data-change-key={cell.changeKey}
             ref={el=>{if(el && cell.tone && typeof (window as any).flashValue==='function') (window as any).flashValue(el,cell.tone,cell.label);}}>
-            {cell.className && cell.className.indexOf('cell-ellipsis')>=0 && !cell.content && !cell.time && !cell.badge && !(cell.meta && cell.meta.text) ? <span className="cell-clamp">{cellContent(cell)}</span> : cellContent(cell)}
+            {cell.className && cell.className.indexOf('cell-ellipsis')>=0 && !cell.content && !cell.time && !cell.badge && !cell.mobileProvider && !(cell.meta && cell.meta.text) ? <span className="cell-clamp">{cellContent(cell)}</span> : cellContent(cell)}
           </TableCell>)}
         </TableRow>) : <TableRow><TableCell colSpan={headers.length} className="text-muted table-empty"><EmptyState kind="empty" title={emptyText || t('empty.data')} hint={emptyText === t('empty.records') ? t('empty.records.hint') : t('empty.data.hint')}/></TableCell></TableRow>}
       </TableBody>
@@ -161,6 +173,7 @@ for(const update of (window as any).pendingDohwiTableUpdates||[]) (window as any
 // The host overlays its controls even when the page is scrolled.
 const clearTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dashboard-top-offset'));
 for (const select of document.querySelectorAll<HTMLSelectElement>('.compact-select-wrap > select')) {
+  const optionMark = select.id === 'filterProvider' ? providerMark : select.id === 'filterModel' ? modelMark : null;
   select.hidden = true;
   select.tabIndex = -1;
   const mount = document.createElement('div');
@@ -183,7 +196,9 @@ for (const select of document.querySelectorAll<HTMLSelectElement>('.compact-sele
         <SelectValue />
       </SelectTrigger>
       <SelectContent sideOffset={gap} collisionPadding={{ top: clearTop, right: 16, bottom: 8, left: 16 }}>
-        {Array.from(select.options).map(option => <SelectItem key={option.value || ALL} value={option.value || ALL} disabled={option.disabled}>{option.textContent}</SelectItem>)}
+        {Array.from(select.options).map(option => <SelectItem key={option.value || ALL} value={option.value || ALL} disabled={option.disabled}>
+          {mark(optionMark?.(option.value))}{option.textContent}
+        </SelectItem>)}
       </SelectContent>
     </Select>;
   }
