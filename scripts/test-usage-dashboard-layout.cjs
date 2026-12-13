@@ -207,10 +207,12 @@ async function preset(page, value, baseline) {
       }
       // Radix Select: the listbox is a portal, options take real DOM focus (no aria-activedescendant) and Escape restores the trigger.
       const providerTrigger = page.locator('#filterProviderTrigger');
+      await providerTrigger.evaluate(el => el.scrollIntoView({ block: 'start' }));
       await providerTrigger.focus();
       await page.keyboard.press('Enter');
       const listbox = page.getByRole('listbox');
       await listbox.waitFor();
+      await page.waitForFunction(() => document.querySelector('[role=listbox]').getBoundingClientRect().top >= 88);
       assert.equal(await providerTrigger.getAttribute('aria-activedescendant'), null);
       assert.equal(await listbox.getAttribute('aria-activedescendant'), null);
       assert.equal(await page.evaluate(() => document.activeElement.getAttribute('role')), 'option', 'focus lives on the option');

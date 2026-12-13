@@ -1044,7 +1044,14 @@
   /* Controls on one row share a single height (Radix select trigger was 40px next to 38px buttons). */
   #filterForm .compact-select.ui-select-trigger { height: var(--filter-control-height); min-height: var(--filter-control-height); padding-top: 0; padding-bottom: 0; }
   /* Radix supplies its own chevron; don't reserve a second icon slot on mobile. */
-  #filterForm .compact-select.ui-select-trigger { padding-right: 8px; }
+  #filterForm .compact-select.ui-select-trigger { padding-inline: 12px 8px; font-weight: 400; --background: var(--filter-control-bg); }
+  #filterForm .ui-select-trigger:hover:not(:disabled) { background: var(--filter-control-hover-bg); border-color: var(--filter-control-border); }
+  body .ui-select-content { background: var(--ov-bg); border-color: var(--ov-border); }
+  .ui-select-content .ui-select-item { line-height: 20px; font-weight: 400; }
+  :root[data-theme='dark'] .ui-select-content .ui-select-item[data-highlighted] { background: #323238; }
+  @media (max-width: 767px), (pointer: coarse) {
+    .ui-select-content .ui-select-item { font-size: 16px; line-height: 24px; }
+  }
   #filterForm .filter-key-field:has(option:checked:not([value=""], [value="unknown"])) .ui-select-trigger > span { font: 13px/20px ui-monospace, monospace; }
   @media (max-width: 359px) {
     #filterForm #filterApiKeyTrigger { padding-inline: 4px; gap: 4px; }
@@ -1490,7 +1497,7 @@
   :root[data-theme='dark'] { --lm-shadow: transparent; }
   .lang-menu {
     position: fixed; z-index: 1000; min-width: 196px; max-width: calc(100vw - 16px);
-    padding: 6px; border-radius: 8px;
+    padding: 4px; border-radius: 8px; overflow-y: auto; overscroll-behavior: contain;
     background: var(--ov-bg); color: var(--lm-text);
     border: 1px solid var(--ov-border);
     box-shadow: var(--shadow-overlay);
@@ -1501,12 +1508,17 @@
   @media (prefers-reduced-motion: reduce) { .lang-menu { animation: none; } }
   .lang-menu-item {
     display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 8px;
-    width: 100%; min-height: 36px; padding: 7px 10px; border: 0; border-radius: 8px;
+    width: 100%; min-height: 32px; padding: 6px 10px; border: 0; border-radius: 5px;
     background: transparent; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; text-align: left; cursor: pointer;
   }
+  .lang-menu .lang-menu-item { font-size: 15px; }
+  @media (max-width: 767px), (pointer: coarse) {
+    .lang-menu .lang-menu-item { min-height: 44px; font-size: 16px; }
+  }
+  :root[data-theme='dark'] .lang-menu { --lm-hover: #323238; }
   .lang-menu-item:hover, .lang-menu-item:focus-visible { background: var(--lm-hover); }
   .lang-menu-item:focus-visible { outline: 2px solid var(--ctl); outline-offset: -1px; box-shadow: none; }
-  .lang-menu-check { display: inline-flex; width: 16px; height: 16px; color: var(--lm-accent); visibility: hidden; }
+  .lang-menu-check { display: inline-flex; width: 16px; height: 16px; color: currentColor; visibility: hidden; }
   .lang-menu-item[aria-checked="true"] .lang-menu-check { visibility: visible; }
   .lang-menu-item[aria-checked="true"] .lang-menu-label { font-weight: 600; }
   .lang-menu-sub { color: var(--lm-muted); font-size: 12px; white-space: nowrap; }

@@ -158,6 +158,8 @@ for(const update of (window as any).pendingDohwiTableUpdates||[]) (window as any
 for(const update of (window as any).pendingDohwiTableUpdates||[]) (window as any).renderDohwiTable(update[0],update[1],update[2]);
 (window as any).pendingDohwiTableUpdates=[];
 
+// The host overlays its controls even when the page is scrolled.
+const clearTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dashboard-top-offset'));
 for (const select of document.querySelectorAll<HTMLSelectElement>('.compact-select-wrap > select')) {
   select.hidden = true;
   select.tabIndex = -1;
@@ -165,19 +167,27 @@ for (const select of document.querySelectorAll<HTMLSelectElement>('.compact-sele
   mount.className = 'dashboard-select-mount';
   select.parentElement!.appendChild(mount);
   const root = createRoot(mount);
-  function render() {
-    root.render(<Select value={select.value || ALL} disabled={select.disabled} onValueChange={value => {
+  function FilterSelect() {
+    const trigger = React.useRef<HTMLButtonElement>(null);
+    const [gap, setGap] = React.useState(4);
+    // Popper flips for collisions but does not detach from a trigger scrolled
+    // under the console toolbar. Reserve that missing space without scrolling.
+    function position(open: boolean) {
+      if (open && trigger.current) setGap(Math.max(4, clearTop - trigger.current.getBoundingClientRect().bottom));
+    }
+    return <Select value={select.value || ALL} disabled={select.disabled} onOpenChange={position} onValueChange={value => {
       select.value = value === ALL ? '' : value;
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }}>
-      <SelectTrigger id={select.id + 'Trigger'} className="compact-select" aria-label={select.getAttribute('aria-label')!} title={select.title}>
+      <SelectTrigger ref={trigger} id={select.id + 'Trigger'} className="compact-select" aria-label={select.getAttribute('aria-label')!} title={select.title}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent collisionPadding={16}>
+      <SelectContent sideOffset={gap} collisionPadding={{ top: clearTop, right: 16, bottom: 8, left: 16 }}>
         {Array.from(select.options).map(option => <SelectItem key={option.value || ALL} value={option.value || ALL} disabled={option.disabled}>{option.textContent}</SelectItem>)}
       </SelectContent>
-    </Select>);
+    </Select>;
   }
+  function render() { root.render(<FilterSelect />); }
   watchValue(select, render);
   document.querySelector(`label[for="${select.id}"]`)?.setAttribute('for', select.id + 'Trigger');
   flushSync(render);

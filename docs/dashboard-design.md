@@ -1,6 +1,6 @@
 # Plugin dashboard design
 
-Usage-audit embeds the actual exported dohwi-ui **SegmentedControl**, **DatePicker** (`mode="range"`), **Calendar**, **Popover**, and **Select** React components with their Radix dependencies. Quota-monitor has no period/date controls and is unchanged by this integration.
+Usage-audit embeds the actual exported dohwi-ui **SegmentedControl**, **DatePicker** (`mode="range"`), **Calendar**, **Popover**, and **Select** React components with their Radix dependencies.
 
 ## Components and form state
 
@@ -17,7 +17,8 @@ Usage-audit embeds the actual exported dohwi-ui **SegmentedControl**, **DatePick
 - Focus uses `outline: 2px solid var(--ctl)` (offset `-1px` on bordered inputs/selects, `2px` on buttons). Disabled controls use explicit muted tokens (`--disabled-*`), not opacity, so the disabled date range stays legible.
 - Motion is 80–140ms; breakdown tabs use a fixed-width highlight with transform only; popovers and dialogs shift+fade only (no scale). Skeletons are static.
 - Top clearance: one `:root { --dashboard-top-offset: 88px; }`, never varied by media query. Radix scroll-lock (`body[data-scroll-locked]`, set while Select/DatePicker is open) keeps `padding-top: var(--dashboard-top-offset) !important`.
-- 38px desktop controls remain; at <=767px controls, calendar days and header buttons are at least 44px with 16px input text.
+- Selects: 38px trigger, 15px text, 16px chevron, 4px gap, 4px inset and 32px rows. Use a neutral highlight distinct from the surface in both themes and a 14px trailing check for the committed value. At ≤767px use 44px controls, rows and calendar days with 16px input text.
+- Keep lists below the host toolbar even for scrolled triggers. Portal outside scrolling panels (inside the active dialog); keep long menus scrollable. Test press/release, touch, typeahead, Home/End, Escape with focus return, and refresh while open.
 - Usage aggregation and recent-request ledgers are rendered with the actual exported dohwi-ui `TableContainer`, `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, and `TableCell` React primitives. The source is vendored at `scripts/dashboard-ui/vendor/table.tsx`; the adapter only adds the existing dense widths, sticky header, right-aligned numeric cells, scroll height, and record click behavior. dohwi-ui owns the rounded outer border and row rules—there are no per-column vertical borders or handwritten replacement table markup. Empty/loading/data states all use the same Table component tree.
 - Usage trends are always visible in a labelled section; no details/summary disclosure or collapse listener remains.
 - Calendar week rows do not inherit the data-table Hover/cursor rules; only individual days/range bands are highlighted.
