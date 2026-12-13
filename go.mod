@@ -1,6 +1,6 @@
 module github.com/dohwi/cliproxyapi-plugin-usage-audit
 
-go 1.26.11
+go 1.26.12
 
 require github.com/router-for-me/CLIProxyAPI/v8 v8.0.72
 
