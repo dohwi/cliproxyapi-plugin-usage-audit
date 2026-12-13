@@ -566,7 +566,7 @@
     .is-entering { animation: ui-enter-up var(--motion-slow) var(--motion-ease) both; animation-delay: var(--enter-delay, 0ms); }
     .ui-select-content[data-state='open'], .ui-date-picker-content[data-state='open'] { animation: ui-popup-in var(--motion-normal) var(--motion-ease); }
     .compact-select-wrap::after { transition: transform var(--motion-normal) var(--motion-spring); }
-    @keyframes ui-enter-up { from { opacity: 0; transform: translate(0, 8px); } to { opacity: 1; transform: translate(0, 0); } }
+    @keyframes ui-enter-up { from { opacity: 0; transform: translate(0, 4px); } to { opacity: 1; transform: translate(0, 0); } }
     @keyframes ui-content-in { from { opacity: 0; transform: translate(var(--tabs-enter-x, 8px), 0); } to { opacity: 1; transform: translate(0, 0); } }
     @keyframes ui-popup-in { from { opacity: 0; transform: translate(0, var(--popup-y, -4px)) scale(var(--motion-popup-scale)); } to { opacity: 1; transform: translate(0, 0) scale(1); } }
     @keyframes ui-material-ripple { 0% { opacity: .24; transform: translate(-50%, -50%) scale(0); } 45% { opacity: .16; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
@@ -1204,17 +1204,22 @@
   }, true);
   document.addEventListener('animationend', function(event) { if (live.has(event.target)) clearRipple(event.target); }, true);
 
-  /* ---- Staggered entrance for freshly rendered panels ---- */
+  // Batch panel writes without forcing a layout per metric group.
   window.motionEnter = function(nodes) {
     if (!motionOn()) return;
     Array.prototype.forEach.call(nodes, function(node, index) {
-      if (!node || !node.classList) return;
-      node.style.setProperty('--enter-delay', Math.min(index, 8) * 40 + 'ms');
-      node.classList.remove('is-entering');
-      void node.offsetWidth;
-      node.classList.add('is-entering');
-      var done = function() { node.classList.remove('is-entering'); node.style.removeProperty('--enter-delay'); node.removeEventListener('animationend', done); };
+      if (!node || node.classList.contains('is-entering')) return;
+      function done(event) {
+        if (event.target !== node || event.animationName !== 'ui-enter-up') return;
+        node.classList.remove('is-entering');
+        node.style.removeProperty('--enter-delay');
+        node.removeEventListener('animationend', done);
+        node.removeEventListener('animationcancel', done);
+      }
       node.addEventListener('animationend', done);
+      node.addEventListener('animationcancel', done);
+      node.style.setProperty('--enter-delay', Math.min(index, 4) * 20 + 'ms');
+      node.classList.add('is-entering');
     });
   };
   window.addEventListener('load', function() {

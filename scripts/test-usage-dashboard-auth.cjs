@@ -63,7 +63,8 @@ const records = { records: [{ id: 'r1', requested_at: new Date().toISOString(), 
     assert.equal(dataCalls.length, 1, 'a wrong key costs a single failed attempt, got ' + dataCalls.length);
     assert.equal(await page.evaluate(k => sessionStorage.getItem(k), STORE), null, 'rejected key is never stored');
     assert.equal(await page.locator('#authGate').isVisible(), true);
-    assert.equal(await page.evaluate(() => document.getElementById('authKeyInput').value), '', 'rejected key is cleared from the field');
+    assert.equal(await page.locator('#authKeyInput').inputValue(), 'wrong-key', 'allow correction in the masked field');
+    assert.equal(await page.locator('#authKeyInput').getAttribute('aria-invalid'), 'true');
 
     // Right key: dashboard renders, key kept for this tab only, sent only as a header.
     await page.fill('#authKeyInput', GOOD);
