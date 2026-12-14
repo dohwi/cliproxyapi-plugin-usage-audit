@@ -1449,12 +1449,12 @@ func TestDashboardAboveFilterLabelsAndMobileNativeControls(t *testing.T) {
 	}
 	mobile := mobileMatch[1]
 	for _, token := range []string{
-		"#filterForm { --filter-control-height: 44px; }",
+		"#filterForm { --filter-control-height: 40px; }",
 		".filter-field label { font-size: 0.75rem; }",
 		".filter-field .compact-select { padding: 0 28px 0 10px; }",
-		".filter-field .input, .filter-field .select, .custom-dates .input { height: 44px; min-height: 44px; font-size: 16px; }",
-		".filter-reset-button { height: 44px; min-height: 44px; }",
-		".preset-btn { min-height: 44px;",
+		".filter-field .input, .filter-field .select, .custom-dates .input { height: 40px; min-height: 40px; font-size: 16px; }",
+		".filter-reset-button { height: 40px; min-height: 40px; }",
+		".preset-btn { min-height: 36px;",
 	} {
 		if !strings.Contains(mobile, token) {
 			t.Errorf("mobile native control contract missing %q", token)

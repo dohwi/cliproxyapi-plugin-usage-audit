@@ -47,7 +47,7 @@
 .ui-table { width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; color: var(--foreground); font-size: .9375rem; text-align: start; }
 .ui-table-row > :where(.ui-table-head, .ui-table-cell) { border-bottom: 1px solid var(--border); }
 .ui-table-body .ui-table-row:last-child > .ui-table-cell { border-bottom: 0; }
-.ui-table-body .ui-table-row:hover { background: var(--muted); }
+@media (hover: hover) { .ui-table-body .ui-table-row:hover { background: var(--muted); } }
 .ui-table-head { color: var(--muted-foreground); font-weight: 500; text-align: start; }
 .ui-table-head, .ui-table-cell { padding: .75rem 1rem; vertical-align: middle; }
 .ui-table-caption { caption-side: bottom; margin-top: .75rem; color: var(--muted-foreground); text-align: start; }
@@ -119,8 +119,8 @@
 .ui-breadcrumb-separator, .ui-breadcrumb-ellipsis { display: inline-flex; align-items: center; }
 
 @media (max-width: 600px), (pointer: coarse) {
-  .ui-dropdown-menu-item, .ui-pagination-link, .ui-pagination-ellipsis { min-width: 44px; min-height: 44px; }
-  .ui-segmented-item, .ui-date-picker-trigger { min-height: 44px; }
+  .ui-dropdown-menu-item, .ui-pagination-link, .ui-pagination-ellipsis { min-width: 40px; min-height: 40px; }
+  .ui-segmented-item, .ui-date-picker-trigger { min-height: 40px; }
   .ui-calendar-day { min-width: 0; height: 44px; }
   .ui-calendar-nav { width: 44px; height: 44px; }
   .ui-date-picker-content { width: min(20rem, calc(100vw - .5rem)); padding: .25rem; }
@@ -420,7 +420,7 @@
   .usage-table-scroll .ui-table-head { background: var(--bg-card); color: var(--text-muted); font-size: .75rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding: 8px 16px; }
   .usage-table-scroll .ui-table-cell { padding: 8px 16px; border-bottom: 1px solid var(--border-subtle); }
   .usage-table-scroll .ui-table-row:last-child > .ui-table-cell { border-bottom: 0; }
-  .usage-table-scroll .ui-table-body .ui-table-row:hover { background: var(--surface-hover); }
+  @media (hover: hover) { .usage-table-scroll .ui-table-body .ui-table-row:hover { background: var(--surface-hover); } }
   .usage-table-scroll .ui-table-cell.table-empty { text-align: center; }
   .usage-table-scroll .ui-table-body .ui-table-row:has(.table-empty):hover { background: transparent; }
 
@@ -632,7 +632,8 @@
   .ui-popover-content { box-sizing: border-box; }
   .ui-calendar-cell { border-bottom: 0; }
   @media (max-width: 767px), (pointer: coarse) {
-    #presetGroupControl .ui-segmented-item, #dateRangeMount .ui-date-picker-trigger, .ui-select-item { min-height: 44px; }
+    #presetGroupControl .ui-segmented-item { min-height: 36px; }
+    #dateRangeMount .ui-date-picker-trigger, .ui-select-item { min-height: 40px; }
     .ui-calendar-day { min-width: 0; height: 44px; }
   }
   .ui-select-trigger:focus-visible, .ui-date-picker-trigger:focus-visible { outline: 2px solid var(--ctl); outline-offset: -1px; }
