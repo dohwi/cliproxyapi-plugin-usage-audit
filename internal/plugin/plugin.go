@@ -1532,7 +1532,7 @@ func jsonMgmtResp(status int, body any) []byte {
 	}
 	return OKEnvelope(managementResponse{
 		StatusCode: status,
-		Headers:    map[string][]string{"Content-Type": {"application/json"}},
+		Headers:    map[string][]string{"Content-Type": {"application/json"}, "Cache-Control": {"no-store"}, "X-Content-Type-Options": {"nosniff"}},
 		Body:       b,
 	})
 }

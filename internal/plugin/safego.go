@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"fmt"
 	"log"
 	"runtime/debug"
 )
@@ -20,7 +21,7 @@ var logPanic = func(name string, value any, stack []byte) {
 func runRecovered(name string, fn func()) (ok bool) {
 	defer func() {
 		if v := recover(); v != nil {
-			logPanic(name, v, debug.Stack())
+			logPanic(name, fmt.Sprintf("%T", v), debug.Stack())
 			ok = false
 		}
 	}()
