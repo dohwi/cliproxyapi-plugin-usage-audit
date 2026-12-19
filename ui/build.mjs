@@ -16,7 +16,12 @@ extended = extended.replace(/\s*\.ui-color-picker-trigger \{ min-height: 44px; \
 extended = extended.replace(/\s*\.ui-color-picker-preset \{ min-width: 32px; min-height: 32px; \}/g, '').trim();
 // Match compact filter controls without shrinking the calendar or editing vendored CSS.
 extended = extended.replace(/^  \.ui-(?:dropdown-menu-item|segmented-item),.*$/gm, line => line.replaceAll('44px', '40px'));
-extended = extended.replace(/^\.ui-table-body \.ui-table-row:hover .*$/gm, rule => `@media (hover: hover) { ${rule} }`);
+// Vendor rules are one per line. Keep the current page styled even without hover.
+extended = extended.replace(/^\.ui-[^{\n]*:hover[^\n]*$/gm, rule => {
+  const hover = `@media (hover: hover) { ${rule} }`;
+  const navbar = '.ui-navbar-link:hover, ';
+  return rule.startsWith(navbar) ? rule.slice(navbar.length) + '\n' + hover : hover;
+});
 // ui.css rules are one per line: export only Select styles, retaining their mobile scope.
 const ui = await readFile(path.join(dir, 'vendor/ui.css'), 'utf8');
 const select = ui.split('@media')[0].split('\n').filter(line => line.includes('.ui-select')).join('\n');
@@ -47,7 +52,7 @@ html = html.replace(/<style data-dohwi-ui="native">[\s\S]*?<\/style>/, `<style d
   .usage-table-scroll .ui-table-row:last-child > .ui-table-cell { border-bottom: 0; }
   @media (hover: hover) { .usage-table-scroll .ui-table-body .ui-table-row:hover { background: var(--surface-hover); } }
   .usage-table-scroll .ui-table-cell.table-empty { text-align: center; }
-  .usage-table-scroll .ui-table-body .ui-table-row:has(.table-empty):hover { background: transparent; }
+  @media (hover: hover) { .usage-table-scroll .ui-table-body .ui-table-row:has(.table-empty):hover { background: transparent; } }
 
   /* KPI Semantic Cards: centered metrics, balanced typography, and responsive stability */
   .kpi-group-head {
