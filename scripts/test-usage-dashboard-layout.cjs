@@ -141,6 +141,38 @@ async function preset(page, value, baseline) {
           radios: control.querySelectorAll('[role=radio]').length, checked: control.querySelectorAll('[aria-checked=true]').length, label: control.getAttribute('aria-label') };
       });
       assert.deepEqual(group, { role: 'radiogroup', nested: 'presetGroup', outerRole: null, radios: 6, checked: 1, label: '기간 선택' });
+      const alignment = await page.evaluate(() => {
+        const rect = s => document.querySelector(s).getBoundingClientRect();
+        const edges = s => [rect(s).left, rect(s).right];
+        const group = rect('#presetGroupControl');
+        const radios = [...document.querySelectorAll('#presetGroupControl [role=radio]')].map(e => e.getBoundingClientRect());
+        return {
+          column: edges('.filter-card'), ledger: edges('#recordsPanel'), brand: rect('.page-logo').left,
+          themeIcon: rect('#themeToggle svg').right,
+          heights: ['#filterDateRangeTrigger', '#filterProviderTrigger', '#resetFiltersBtn'].map(s => rect(s).height),
+          group: { left: group.left, top: group.top, height: group.height },
+          radios: radios.map(r => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height })),
+          wholePixels: [...document.querySelectorAll('#chartArea svg, #recordsBody .badge, #recordsPanel .table-responsive')]
+            .every(e => { const r = e.getBoundingClientRect(); return Number.isInteger(r.top) && Number.isInteger(r.height); }),
+        };
+      });
+      assert.deepEqual(alignment.ledger, alignment.column, 'filter and ledger share a column');
+      assert.equal(alignment.brand, alignment.column[0], 'brand aligns to the content gutter');
+      assert.equal(alignment.themeIcon, alignment.column[1], 'rightmost glyph aligns to the content gutter');
+      const formHeight = width < 768 ? 40 : 32;
+      const multiRow = width < 880;
+      const cellHeight = multiRow ? (width < 768 ? 36 : 32) : formHeight - 10;
+      assert(alignment.heights.every(h => h === formHeight), 'date, select and reset controls share the form height');
+      assert.equal(alignment.group.height, multiRow ? 2 * cellHeight + 14 : formHeight);
+      alignment.radios.forEach((r, i, cells) => {
+        const columns = multiRow ? 3 : 6;
+        assert.equal(r.height, cellHeight);
+        assert(Math.abs(r.width - cells[0].width) <= 0.02, 'preset cells have equal widths');
+        assert.equal(r.top, alignment.group.top + 5 + Math.floor(i / columns) * (cellHeight + 4));
+        if (i % columns) assert.equal(r.left - cells[i - 1].right, 4);
+        else assert.equal(r.left - alignment.group.left, 5);
+      });
+      assert(alignment.wholePixels, 'chart, ledger scrollport and status badges use whole vertical pixels');
       assert.equal(await page.locator('#filterDateRangeTrigger').getAttribute('aria-haspopup'), 'dialog');
       // Radix keyboard model: arrow keys move focus and selection between items with roving tabindex.
       await page.locator('[data-preset="today"]').focus();

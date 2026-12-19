@@ -24,8 +24,8 @@
     --radius-card: 8px;
     --radius-sm: 6px;
     --radius-pill: 9999px;
-    --filter-control-height: 38px;
-    --filter-control-radius: 8px;
+    --filter-control-height: 32px;
+    --filter-control-radius: 6px;
     --filter-control-border: #d4d4d8;
     --filter-control-bg: #ffffff;
     --filter-control-hover-bg: #ededf0;
@@ -181,19 +181,21 @@
     font-display: swap;
   }
   html { scrollbar-gutter: stable; }
+  @media (min-width: 1200px) { html { scrollbar-gutter: stable both-edges; } } /* Centre the shared desktop column. */
   body {
     background-color: var(--bg-page);
     color: var(--text-primary);
     font-family: "Pretendard", "Manrope", "SUIT", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
     line-height: 20px;
     word-break: keep-all;
-    padding: var(--dashboard-top-offset) 14px 16px 14px;
+    padding: var(--dashboard-top-offset) 0 16px;
     font-size: 13px;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .container {
-    max-width: 1480px;
+    max-width: 1080px; /* Shared console column: 1048px of content at desktop widths. */
+    padding-inline: 16px;
     margin: 0 auto;
     min-width: 0;
   }
@@ -205,7 +207,7 @@
   .page-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 16px; min-width: 0; }
   /* Keep language controls in normal filter flow, below the host's floating tools. */
   .filter-language-field { flex: 0 0 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
-  .lang-toggle, .theme-toggle, .refresh-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--filter-control-height, 38px); height: var(--filter-control-height, 38px); padding: 0; border: 1px solid var(--filter-control-border); border-radius: var(--filter-control-radius); background: var(--filter-control-bg); color: var(--text-muted); cursor: pointer; transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out; }
+  .lang-toggle, .theme-toggle, .refresh-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--filter-control-height); height: var(--filter-control-height); padding: 0; border: 1px solid var(--filter-control-border); border-radius: var(--filter-control-radius); background: var(--filter-control-bg); color: var(--text-muted); cursor: pointer; transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out; }
   .lang-toggle:hover, .theme-toggle:hover, .refresh-btn:hover:not(:disabled) { background: var(--filter-control-hover-bg); color: var(--accent-blue); }
   .lang-toggle:focus-visible, .theme-toggle:focus-visible, .refresh-btn:focus-visible { outline: 2px solid var(--ctl); outline-offset: 2px; }
   .lang-toggle svg, .theme-toggle svg, .refresh-btn svg { display: block; pointer-events: none; }
@@ -931,7 +933,7 @@
   }
   @media (max-width: 767px) {
     .page-heading h1 { font-size: 20px; line-height: 24px; }
-    body { padding-right: 10px; padding-bottom: 12px; padding-left: 10px; }
+    body { padding-bottom: 12px; }
     .container { width: 100%; }
     #dashboardContent { padding: 0; }
     .card { padding: 12px; border-radius: 12px; }
@@ -966,8 +968,8 @@
     .breakdown-table-wrap th { font-size: 0.75rem; }
     .panel-heading { flex-wrap: wrap; }
     .panel-heading-title { flex-basis: 100%; }
-    .auth-gate { --filter-control-height: 40px; }
-    #filterForm { --filter-control-height: 40px; }
+    :root { --filter-control-height: 40px; }
+    .container { padding-inline: 12px; }
     .filter-period-section { display: block; }
     .filter-row { gap: 8px; }
     .filter-period-row { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
@@ -1434,7 +1436,7 @@
   #apiKeyPager:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; font-size: 12px; }
   @media (max-width: 767px) {
     #apiKeyPager button { height: 40px; }
-    body #breakdownSection #apiKeyAggTableMount:has(~ #apiKeyPager:not([hidden])) .usage-table-scroll { height: 116px; } /* Reserve 52px for paging. */
+    body #breakdownSection #apiKeyAggTableMount:has(~ #apiKeyPager:not([hidden])) .usage-table-scroll { height: 120px; } /* Reserve the 40px pager plus its 8px top inset. */
   }
   #breakdownSection #apiKeyAggTable { table-layout: auto; }
   #breakdownSection #apiKeyAggTable .ui-table-head { width: auto; white-space: nowrap; }
@@ -1687,7 +1689,7 @@ body #recordsPanel .model-cell-stack { display: flex; flex-direction: column; ga
 body #recordsPanel .model-cell-stack .cell-clamp { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body #recordsPanel .model-cell-meta {
   display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 11px; font-weight: 500; line-height: 14px; letter-spacing: 0.01em;
+  font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -1742,4 +1744,98 @@ SOFTWARE.
     font-size: 11px; line-height: 16px; color: var(--text-secondary);
   }
   .record-provider-mobile .brand-mark { width: 12px; height: 12px; margin-inline-end: 4px; }
+}
+
+/* Hairline alignment layer (shared plugin spec): one 1080px column with 16px gutters
+   like the sibling plugins, 32px form / 36-40px mobile controls, whole-pixel line boxes. */
+/* Radix scroll-lock adapter re-applies body gutters; the container now owns them. */
+:root body[data-scroll-locked] { padding-inline: 0 !important; }
+.page-heading { margin-inline-end: -8px; } /* 16px glyph in a 32px button: bleed into the gutter. */
+.page-heading-actions { gap: 4px; }
+.lang-toggle, .theme-toggle, .refresh-btn { border-color: transparent; background: transparent; }
+.page-heading-actions svg, .auth-gate-actions svg { width: 16px; height: 16px; }
+body .filter-field label { line-height: 16px; font-size: 12px; }
+body .active-filter-badge, body .active-filter-label, body .active-filter-text { line-height: 20px; }
+body #filterForm .filter-reset-button,
+body #filterForm .compact-select,
+body #filterForm #filterDateRangeTrigger { font-size: 13px; line-height: 20px; }
+body #filterForm #filterDateRangeTrigger { min-height: var(--filter-control-height); }
+body #filterForm .ui-select-trigger { -webkit-tap-highlight-color: transparent; }
+@media (min-width: 768px) {
+  /* At 4×, the desktop chevron ink sits 0.375px below the Korean label. */
+  body #filterForm .ui-select-trigger > svg { translate: 0 -0.25px; }
+}
+body .dialog-title { font-size: 15px; line-height: 24px; }
+body .dialog-close { line-height: 20px; }
+@media (max-width: 767px) {
+  .page-heading { margin-inline-end: -10px; } /* 16px glyph in a 36px button. */
+  .lang-toggle, .theme-toggle, .refresh-btn { width: 36px; height: 36px; }
+}
+/* KPI numbers: fixed scale steps instead of viewport-fluid sizes, so line boxes stay whole. */
+body .kpi-value, body .kpi-group-input .kpi-value, body .kpi-group-overview .kpi-value, body .kpi-group-output .kpi-value { font-size: 18px; line-height: 24px; }
+body .kpi-sub, body .kpi-group-overview .kpi-sub { font-size: 11px; line-height: 16px; }
+body .kpi-label { line-height: 20px; }
+body .kpi-metric-label-wrap { min-height: 53px; } /* One label, two caption lines and their 1px gap. */
+body .kpi-value-wrap { min-height: 48px; } /* Reserve two lines for exact counts. */
+@media (min-width: 1100px) {
+  body .kpi-group-input .kpi-value-wrap { min-height: 72px; } /* Three metrics share this narrower card. */
+}
+@media (max-width: 1099px) {
+  body .kpi-value, body .kpi-group-input .kpi-value, body .kpi-group-overview .kpi-value, body .kpi-group-output .kpi-value { font-size: 16px; line-height: 24px; }
+}
+@media (max-width: 767px) {
+  body .kpi-value, body .kpi-group-input .kpi-value, body .kpi-group-overview .kpi-value, body .kpi-group-output .kpi-value { font-size: 14px; line-height: 20px; }
+  body .kpi-value-wrap { min-height: 40px; }
+  body .kpi-group-input .kpi-value-wrap { min-height: 60px; }
+}
+/* Section titles, tabs and table heads on the type scale (rem/em sizes produced 17px, 14.4px, 11.52px). */
+body .card-title { font-size: 15px; line-height: 24px; }
+body .chart-heading .card-title, body #chartTitle { font-size: 14px; line-height: 20px; }
+body .tab-btn { line-height: 20px; padding-block: 0; }
+body .ui-table-head, body .usage-table-scroll .ui-table-head, body #breakdownSection .usage-table-scroll .ui-table-head, body #recordsPanel .usage-table-scroll .ui-table-head, body #breakdownSection #apiKeyAggTable .ui-table-head { font-size: 12px; line-height: 16px; }
+/* Fit the wide ledger to the shared column without hiding any desktop columns. */
+@media (min-width: 1200px) {
+  body #recordsTableMount .ui-table { min-width: 0; }
+  body #recordsPanel .usage-table-scroll :is(.ui-table-head, .ui-table-cell) { padding-inline: 8px; }
+}
+
+/* Match the preset track to the date field on one row. On narrower widths,
+   six equal presets reflow into two rows with full-height targets. */
+body #presetGroupControl {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px; padding: 4px; border: 1px solid var(--group-border); border-radius: 8px;
+}
+body #presetGroupControl .preset-btn {
+  height: calc(var(--filter-control-height) - 10px); /* Two 4px insets and two 1px hairlines. */
+  min-height: 0; padding-inline: 0; font-size: 13px;
+}
+@media (max-width: 879px) {
+  body #presetGroupControl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body #presetGroupControl .preset-btn { height: 32px; }
+}
+@media (max-width: 767px) {
+  body #presetGroupControl .preset-btn { height: 36px; }
+}
+
+body .ui-table-cell { height: 36px; line-height: 20px; }
+/* Equal top and bottom borders keep the record cell interior even; reserve
+   the bottom hairline on the final row too, without painting it. */
+body #recordsPanel .usage-table-scroll .ui-table-cell {
+  height: 56px; font-size: 13px; padding-block: 4px;
+  border-top: 1px solid transparent;
+}
+body #recordsPanel .usage-table-scroll .ui-table-row:last-child > .ui-table-cell { border-bottom: 1px solid transparent; }
+@media (max-width: 1099px) {
+  body #recordsPanel .usage-table-scroll .ui-table-cell { font-size: 12px; }
+}
+body #recordsPanel .usage-table-scroll.table-responsive {
+  height: clamp(280px, 45vh, 440px);
+  height: round(clamp(280px, 45vh, 440px), 1px);
+}
+body .badge { line-height: 16px; padding-block: 2px; }
+/* Keep status badges out of the inline baseline calculation in table cells. */
+body #recordsBody .badge { display: flex; width: fit-content; }
+/* Centre the 135px plot in the available chart area without half-pixel offsets. */
+@media (min-width: 768px) {
+  body #chartArea svg { align-self: start; position: relative; top: round(calc((100% - 135px) / 2), 1px); }
 }

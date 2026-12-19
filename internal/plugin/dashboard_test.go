@@ -183,7 +183,7 @@ func TestDashboardHTMLIntegrityAndElements(t *testing.T) {
 		`grid-template-columns: repeat(6, minmax(0, 1fr));`,
 		`grid-template-columns: repeat(3, minmax(0, 1fr));`,
 		`grid-template-columns: repeat(2, minmax(0, 1fr));`,
-		`--filter-control-height: 38px;`,
+		`--filter-control-height: 32px;`,
 		`height: var(--filter-control-height);`,
 		`appearance: none;`,
 		`-webkit-appearance: none;`,
@@ -418,10 +418,8 @@ console.log("ALL_PASSED");
 }
 
 // Root top spacing is driven by a single CSS custom property
-// --dashboard-top-offset (24px desktop / 20px tablet / 16px mobile). The body
-// padding-top must reference the var exactly once; the old hardcoded 32px/18px
-// tops and the duplicate header margin must be gone, while horizontal/bottom
-// padding is preserved.
+// --dashboard-top-offset (88px at every width). The container owns the
+// horizontal gutters so the header and content align even under scroll-lock.
 func TestRootTopSpacingRequirements(t *testing.T) {
 	body := plugin.DashboardHTML
 
@@ -437,8 +435,8 @@ func TestRootTopSpacingRequirements(t *testing.T) {
 	if uses := strings.Count(body, "var(--dashboard-top-offset)"); uses != 3 {
 		t.Errorf("--dashboard-top-offset must be used by body, scroll-lock, and auth-gate bottom padding only, got %d", uses)
 	}
-	if !strings.Contains(body, "padding: var(--dashboard-top-offset) 14px 16px 14px;") {
-		t.Errorf("body padding-top must use the var and preserve horizontal/bottom (14px 16px 14px)")
+	if !strings.Contains(body, "padding: var(--dashboard-top-offset) 0 16px;") {
+		t.Errorf("body padding-top must use the var and leave horizontal gutters to the shared container")
 	}
 
 	// Old hardcoded top values must be absent.
@@ -449,9 +447,9 @@ func TestRootTopSpacingRequirements(t *testing.T) {
 		t.Errorf("old hardcoded mobile top padding (18px) must be removed")
 	}
 
-	// Mobile horizontal/bottom preserved via longhand without reusing the var for top.
-	if !strings.Contains(body, "padding-right: 10px; padding-bottom: 12px; padding-left: 10px;") {
-		t.Errorf("mobile body must use synchronized 10px/12px/10px padding")
+	// Mobile keeps separate bottom padding without reusing the var for top.
+	if !strings.Contains(body, "body { padding-bottom: 12px; }") {
+		t.Errorf("mobile body must keep 12px bottom padding")
 	}
 
 	// Duplicate header margin removed.
@@ -717,7 +715,7 @@ func TestVisualTokens(t *testing.T) {
 		"--text-primary: #09090b",
 		"--text-muted: #52525b",
 		"--radius-card: 8px",
-		"--filter-control-height: 38px",
+		"--filter-control-height: 32px",
 	}
 	for _, tok := range tokens {
 		if !strings.Contains(body, tok) {
@@ -1031,7 +1029,7 @@ func TestDashboardNativeSelectOptionsAndNoVisualShadows(t *testing.T) {
 		}
 	}
 	for _, required := range []string{
-		"--filter-control-height: 38px;", "--filter-control-radius: 8px;", "--filter-control-border: #d4d4d8;",
+		"--filter-control-height: 32px;", "--filter-control-radius: 6px;", "--filter-control-border: #d4d4d8;",
 		"--filter-control-focus: #2563eb;", "--filter-label-color: #52525b;", "--filter-gap: 8px;",
 		`<select id="filterProvider" class="select compact-select"`, `<select id="filterEndpoint" class="select compact-select"`, `<select id="filterModel" class="select compact-select"`, `<select id="filterStatus" class="select compact-select"`,
 		"function populateSelectOptions", "option.textContent = label;", "option.dataset.transient = 'true';", "selectEl.value = selectedValue || '';",
@@ -1449,7 +1447,7 @@ func TestDashboardAboveFilterLabelsAndMobileNativeControls(t *testing.T) {
 	}
 	mobile := mobileMatch[1]
 	for _, token := range []string{
-		"#filterForm { --filter-control-height: 40px; }",
+		":root { --filter-control-height: 40px; }",
 		".filter-field label { font-size: 0.75rem; }",
 		".filter-field .compact-select { padding: 0 28px 0 10px; }",
 		".filter-field .input, .filter-field .select, .custom-dates .input { height: 40px; min-height: 40px; font-size: 16px; }",
