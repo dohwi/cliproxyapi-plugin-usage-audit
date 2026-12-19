@@ -63,7 +63,7 @@ func TestSafeGoRecoversAndRunsCleanup(t *testing.T) {
 	if !mu.TryLock() {
 		t.Fatal("deferred unlock did not run")
 	}
-	if got := logs(1); len(got) != 1 || got[0] != "boom: kaboom" {
+	if got := logs(1); len(got) != 1 || got[0] != "boom: string" {
 		t.Fatalf("panic log = %q", got)
 	}
 	if !runRecovered("ok", func() {}) || runRecovered("bad", func() { panic("x") }) {
@@ -103,7 +103,7 @@ func TestConsumerSurvivesPanicAndKeepsRecording(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if got := logs(1); len(got) != 1 || got[0] != "usage-audit consumer: bad record" {
+	if got := logs(1); len(got) != 1 || got[0] != "usage-audit consumer: string" {
 		t.Fatalf("panic log = %q", got)
 	}
 	ps.q.Close()

@@ -654,7 +654,7 @@ type managementResponse struct {
 func handleManagementHandle(request []byte) []byte {
 	var req managementHandleRequest
 	if err := json.Unmarshal(request, &req); err != nil {
-		return OKEnvelope(managementResponse{StatusCode: 400, Body: jsonStr(`{"error":"bad request","code":"bad_request"}`)})
+		return jsonMgmtResp(400, errorBody(codeBadRequest, "bad request"))
 	}
 	method := strings.ToUpper(strings.TrimSpace(req.Method))
 	path := strings.TrimRight(strings.TrimSpace(req.Path), "/")
@@ -684,7 +684,7 @@ func handleManagementHandle(request []byte) []byte {
 	case method == "DELETE" && path == mgmtBase+"/records":
 		return handleDeleteRecords()
 	default:
-		return OKEnvelope(managementResponse{StatusCode: 404, Body: jsonStr(`{"error":"not found","code":"not_found"}`)})
+		return jsonMgmtResp(404, errorBody(codeNotFound, "not found"))
 	}
 }
 
@@ -1540,12 +1540,10 @@ func jsonMgmtResp(status int, body any) []byte {
 	}
 	return OKEnvelope(managementResponse{
 		StatusCode: status,
-		Headers:    map[string][]string{"Content-Type": {"application/json"}},
+		Headers:    map[string][]string{"Content-Type": {"application/json"}, "Cache-Control": {"no-store"}, "X-Content-Type-Options": {"nosniff"}},
 		Body:       b,
 	})
 }
-
-func jsonStr(s string) []byte { return []byte(s) }
 
 func queryFirst(query map[string][]string, key string) string {
 	if vals, ok := query[key]; ok && len(vals) > 0 {
