@@ -34,7 +34,7 @@ import (
 
 const (
 	pluginName    = "usage-audit"
-	pluginVersion = "0.7.12"
+	pluginVersion = "0.7.14"
 	pluginAuthor  = "dohwi"
 	// pluginRepoURL is this plugin's own public repository, shown by the host and the plugin store.
 	pluginRepoURL = "https://github.com/dohwi/cliproxyapi-plugin-usage-audit"
@@ -78,11 +78,12 @@ var (
 )
 
 type pluginState struct {
-	q        *queue.Queue
-	st       *store.Store
-	dataDir  string
-	logPath  string
-	workerWg sync.WaitGroup
+	policyTags sync.Map // native reference -> existing local audit pseudonym
+	q          *queue.Queue
+	st         *store.Store
+	dataDir    string
+	logPath    string
+	workerWg   sync.WaitGroup
 
 	clientKeySecret []byte
 	// lifecycle prevents an in-flight observer from racing shutdown.
@@ -354,28 +355,29 @@ func buildRegistrationResponse(hostSchemaVersion uint32) []byte {
 // Go struct field names match the JSON keys emitted by the host RPC serializer
 // (rpc_client.go: callPlugin marshals pluginapi.UsageRecord directly).
 type usageHandleRequest struct {
-	Provider        string       `json:"Provider"`
-	ExecutorType    string       `json:"ExecutorType"`
-	Model           string       `json:"Model"`
-	Alias           string       `json:"Alias"`
-	APIKey          string       `json:"APIKey"`
-	SessionID       string       `json:"SessionID"`
-	ParentSessionID string       `json:"ParentSessionID"`
-	AuthID          string       `json:"AuthID"`    // intentionally NOT stored
-	AuthIndex       string       `json:"AuthIndex"` // stable index — stored
-	AuthType        string       `json:"AuthType"`
-	Source          string       `json:"Source"`
+	IsNativeKey          bool         `json:"IsNativeKey"`
+	Provider             string       `json:"Provider"`
+	ExecutorType         string       `json:"ExecutorType"`
+	Model                string       `json:"Model"`
+	Alias                string       `json:"Alias"`
+	APIKey               string       `json:"APIKey"`
+	SessionID            string       `json:"SessionID"`
+	ParentSessionID      string       `json:"ParentSessionID"`
+	AuthID               string       `json:"AuthID"`    // intentionally NOT stored
+	AuthIndex            string       `json:"AuthIndex"` // stable index — stored
+	AuthType             string       `json:"AuthType"`
+	Source               string       `json:"Source"`
 	ReasoningEffort      string       `json:"ReasoningEffort"`
 	ServiceTier          string       `json:"ServiceTier"`
 	EffectiveServiceTier string       `json:"EffectiveServiceTier"`
 	ResponseServiceTier  string       `json:"ResponseServiceTier"`
 	Generate             bool         `json:"Generate"`
-	RequestedAt     time.Time    `json:"RequestedAt"`
-	Latency         int64        `json:"Latency"` // nanoseconds
-	TTFT            int64        `json:"TTFT"`    // nanoseconds
-	Failed          bool         `json:"Failed"`
-	Failure         usageFailure `json:"Failure"`
-	Detail          usageDetail  `json:"Detail"`
+	RequestedAt          time.Time    `json:"RequestedAt"`
+	Latency              int64        `json:"Latency"` // nanoseconds
+	TTFT                 int64        `json:"TTFT"`    // nanoseconds
+	Failed               bool         `json:"Failed"`
+	Failure              usageFailure `json:"Failure"`
+	Detail               usageDetail  `json:"Detail"`
 	// Flat token fields are accepted for compatibility with older host/test
 	// serializers; the canonical wire shape remains Detail.{...}.
 	InputTokens         int64 `json:"InputTokens"`
@@ -429,6 +431,9 @@ func handleUsage(request []byte) {
 		}
 	}
 
+	if rec.IsNativeKey {
+		ps.observeNative(rec.APIKey)
+	}
 	lr := store.LogRecord{
 		T:            time.Now().UTC(),
 		Provider:     rec.Provider,
@@ -440,8 +445,8 @@ func handleUsage(request []byte) {
 		SessionID:       rec.SessionID,
 		ParentSessionID: rec.ParentSessionID,
 		// AuthID is intentionally omitted — only the stable AuthIndex is stored.
-		AuthIndex:       rec.AuthIndex,
-		AuthType:        rec.AuthType,
+		AuthIndex: rec.AuthIndex,
+		AuthType:  rec.AuthType,
 		// Source is deliberately omitted: the host fills it with the account e-mail,
 		// the upstream API key of an API-key credential, or the client API key.
 		ReasoningEffort:      rec.ReasoningEffort,
@@ -449,11 +454,11 @@ func handleUsage(request []byte) {
 		EffectiveServiceTier: rec.EffectiveServiceTier,
 		ResponseServiceTier:  rec.ResponseServiceTier,
 		Generate:             rec.Generate, // false ≠ missing; preserved explicitly
-		RequestedAt:     rec.RequestedAt,
-		LatencyMs:       float64(rec.Latency) / float64(time.Millisecond),
-		TTFTMs:          float64(rec.TTFT) / float64(time.Millisecond),
-		Failed:          rec.Failed,
-		FailureStatus:   rec.Failure.StatusCode,
+		RequestedAt:          rec.RequestedAt,
+		LatencyMs:            float64(rec.Latency) / float64(time.Millisecond),
+		TTFTMs:               float64(rec.TTFT) / float64(time.Millisecond),
+		Failed:               rec.Failed,
+		FailureStatus:        rec.Failure.StatusCode,
 		// All token fields: zero is valid (token-count-only request or upstream omission).
 		InputTokens:         rec.Detail.InputTokens,
 		OutputTokens:        rec.Detail.OutputTokens,
@@ -614,6 +619,7 @@ func handleManagementRegister(_ []byte) []byte {
 			// /data/records includes auth_index and auth_type for authenticated routing detail).
 			{Method: "GET", Path: mgmtBase + "/data/summary"},
 			{Method: "GET", Path: mgmtBase + "/data/records"},
+			{Method: "POST", Path: mgmtBase + "/data/key-policy"},
 		},
 		// /v0/resource/... is unauthenticated, so only the static page shell and
 		// fonts live here. All usage data is served from the authenticated
@@ -669,6 +675,8 @@ func handleManagementHandle(request []byte) []byte {
 		return fontResourceResp(suitRegularWOFF2)
 	case method == "GET" && path == resourceBase+"/assets/fonts/suit-semibold.woff2":
 		return fontResourceResp(suitSemiboldWOFF2)
+	case method == "POST" && path == mgmtBase+"/data/key-policy":
+		return handlePolicyTag(req)
 	case method == "GET" && path == mgmtBase+"/data/records":
 		return handleGetDashboardRecords(req)
 	case method == "GET" && path == mgmtBase+"/data/summary":
