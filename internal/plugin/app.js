@@ -1249,7 +1249,8 @@ function updateSelectTitle(selectEl) {
 
 function populateSelectOptions(selectEl, knownMap, allLabel, selectedValue, formatter) {
   if (!selectEl) return;
-  var keys = Object.keys(knownMap).sort(function(a, b) { return a.localeCompare(b, currentLang, { sensitivity: 'base' }); });
+  var keys = Object.keys(knownMap);
+  if (keys.length > 1) keys.sort(new Intl.Collator(currentLang, { sensitivity: 'base' }).compare);
   var wanted = [['', allLabel || t('all'), false]];
   if (selectedValue && keys.indexOf(selectedValue) === -1) wanted.push([selectedValue, formatter ? formatter(selectedValue) : selectedValue, true]);
   keys.forEach(function(key) { wanted.push([key, formatter ? formatter(key) : key, false]); });

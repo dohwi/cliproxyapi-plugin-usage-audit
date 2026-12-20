@@ -194,7 +194,7 @@
     overflow-wrap: anywhere;
   }
   .container {
-    max-width: 1080px; /* Shared console column: 1048px of content at desktop widths. */
+    max-width: 1440px;
     padding-inline: 16px;
     margin: 0 auto;
     min-width: 0;
@@ -1806,8 +1806,12 @@ SOFTWARE.
   .record-provider-mobile .brand-mark { --mark-size: 12px; margin-inline-end: 4px; }
 }
 
-/* Hairline alignment layer (shared plugin spec): one 1080px column with 16px gutters
+/* Hairline alignment layer (shared plugin spec): one fluid column with 16px gutters
    like the sibling plugins, 32px form / 36-40px mobile controls, whole-pixel line boxes. */
+@media (min-width: 1100px) {
+  /* Allocate space by metric count, including during loading. */
+  .kpi-groups, .skeleton-kpi-groups { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr); }
+}
 /* Radix scroll-lock adapter re-applies body gutters; the container now owns them. */
 :root body[data-scroll-locked] { padding-inline: 0 !important; }
 .page-heading { margin-inline-end: -8px; } /* 16px glyph in a 32px button: bleed into the gutter. */
