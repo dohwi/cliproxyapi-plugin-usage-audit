@@ -116,8 +116,9 @@ function RecordHeader({headers}: {headers: Header[]}) {
       return;
     }
     table.style.removeProperty('--record-width');
+    // Auto-fit can redistribute columns without changing the table's outer width.
     const observer = new ResizeObserver(() => setDefaults(measure()));
-    observer.observe(table);
+    for (const cell of Array.from(row.current!.cells)) observer.observe(cell);
     return () => observer.disconnect();
   }, [widths]);
 

@@ -40,7 +40,9 @@ async function geometry(page) {
 async function stable(page, baseline, scenario) {
   const actual = await geometry(page);
   for (const selector of selectors) {
-    actual[selector].forEach((v, i) => assert(Math.abs(v - baseline[selector][i]) <= 1, `${scenario}: ${selector} geometry[${i}] moved ${baseline[selector][i]} -> ${v}`));
+    // Desktop auto-fit changes horizontal header geometry with the current page.
+    const auto = page.viewportSize().width >= 1200 && selector.startsWith('#recordsPanel th');
+    actual[selector].forEach((v, i) => assert((auto && (i === 0 || i === 2)) || Math.abs(v - baseline[selector][i]) <= 1, `${scenario}: ${selector} geometry[${i}] moved ${baseline[selector][i]} -> ${v}`));
   }
   const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > innerWidth + 1);
   assert(!overflow, `${scenario}: horizontal page overflow`);
@@ -99,6 +101,14 @@ async function recordWidths(page, width) {
   const handle = endpoint.locator('[role=separator]');
   const reset = page.locator('#recordWidthActions button');
   const initial = (await endpoint.boundingBox()).width;
+  assert(initial >= 180 && initial <= 300, 'long endpoints are capped');
+  assert(await cell.evaluate(el => el.scrollWidth > el.clientWidth));
+  const fits = () => page.locator('#recordsBody tr:first-child td').evaluateAll(cells =>
+    cells.every((el, i) => i === 3 || el.scrollWidth <= el.clientWidth + 1));
+  const fills = () => page.locator('#recordsTable').evaluate(el => el.offsetWidth >= el.parentElement.clientWidth);
+  assert(await fills());
+  assert(await page.locator('#recordsBody tr:first-child td').evaluateAll(cells =>
+    cells.every((el, i) => [2, 3].includes(i) || el.scrollWidth <= el.clientWidth + 1)));
   const check = async delta => {
     for (const el of [endpoint, cell]) {
       const actual = (await el.boundingBox()).width;
@@ -119,6 +129,8 @@ async function recordWidths(page, width) {
   await page.reload();
   await page.waitForFunction(() => state.hasLoadedData);
   await check(144);
+  await page.setViewportSize({width: 1660, height: 900});
+  assert(await fills(), 'manual table fills a wider viewport');
   await page.setViewportSize({width: 412, height: 900});
   assert.equal(await handles.count(), 0);
   assert(await reset.isHidden());
@@ -129,7 +141,19 @@ async function recordWidths(page, width) {
   await check(160);
   await reset.click();
   await check(0);
-  assert.equal(await page.evaluate(() => localStorage.getItem('cpa_usage_audit_record_widths_v1')), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cpa_usage_audit_record_widths_v2')), null);
+  await page.evaluate(() => localStorage.setItem('cpa_usage_audit_record_widths_v1', JSON.stringify(Array(10).fill(80))));
+  await page.reload();
+  await page.waitForFunction(() => state.hasLoadedData);
+  assert(await reset.isDisabled(), 'old preferences are ignored');
+  await page.locator('#recordsBody td:nth-child(3)').evaluateAll(cells => cells.forEach(el => el.textContent = 'CodexExecutor'));
+  assert((await endpoint.boundingBox()).width < initial, 'short endpoints give space back to the model');
+  assert(await fits() && await fills(), 'time, normal endpoint and numbers fit');
+  await handle.press('ArrowLeft');
+  assert(await fills(), 'shrinking a column leaves no gap');
+  await reset.click();
+  await page.mouse.move(0, 0);
+  assert(await fits());
 }
 
 (async () => {

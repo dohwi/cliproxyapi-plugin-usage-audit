@@ -1909,7 +1909,16 @@ body #recordsBody .badge { display: flex; width: fit-content; }
 @media (min-width: 1200px) {
   #recordWidthActions { display: flex; margin-left: auto; }
   #recordWidthActions .btn { height: 28px; min-height: 28px; padding-inline: 8px; font-size: 12px; }
-  #recordsTableMount #recordsTable.has-widths { width: var(--record-width); }
+  /* Let the browser measure the actual page, including translated labels and icons.
+     Truncate only oversized text; the model absorbs spare space. */
+  #recordsTableMount #recordsTable:not(.has-widths) { table-layout: auto; width: 100%; }
+  #recordsTableMount #recordsTable:not(.has-widths) th { width: 1px; min-width: 64px; }
+  #recordsTableMount #recordsTable:not(.has-widths) th:nth-child(4) { width: auto; min-width: 140px; }
+  #recordsTable:not(.has-widths) #recordsBody td.cell-ellipsis:nth-child(2) { max-width: 180px; }
+  #recordsTable:not(.has-widths) #recordsBody td.cell-ellipsis:nth-child(3) { max-width: clamp(180px, calc(30vw - 158px), 300px); }
+  #recordsTable:not(.has-widths) #recordsBody td.cell-ellipsis:nth-child(4) { max-width: clamp(160px, calc(40vw - 300px), 360px); }
+  #recordsTableMount #recordsTable :is(th, td:not(.table-empty)) { white-space: nowrap; }
+  #recordsTableMount #recordsTable.has-widths { width: max(100%, var(--record-width)); }
   #recordsTableMount #recordsTable.has-widths .ui-table-head { width: var(--column-width); }
   #recordsTable :is(th, td) { overflow: hidden; text-overflow: ellipsis; }
   .record-resizer {
@@ -1917,9 +1926,11 @@ body #recordsBody .badge { display: flex; width: fit-content; }
     cursor: col-resize; touch-action: none; user-select: none;
   }
   .record-resizer::after {
-    content: ''; position: absolute; inset: 8px 0 8px auto; width: 1px; background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+    content: ''; position: absolute; inset: 0 1px 0 auto; margin-block: auto;
+    height: 10px; width: 2px; border-radius: 2px;
+    background: color-mix(in srgb, var(--text-muted) 16%, transparent);
   }
   .record-resizer:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
-  .record-resizer:active::after, .record-resizer:focus-visible::after { width: 2px; background: var(--accent-blue); }
-  @media (hover: hover) { .record-resizer:hover::after { width: 2px; background: var(--accent-blue); } }
+  .record-resizer:active::after, .record-resizer:focus-visible::after { height: 16px; background: var(--accent-blue); }
+  @media (hover: hover) { .record-resizer:hover::after { height: 16px; background: var(--accent-blue); } }
 }

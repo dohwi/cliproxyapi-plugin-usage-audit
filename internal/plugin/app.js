@@ -643,7 +643,7 @@ var LANG_NAMES = { en: 'English', ko: '한국어', 'zh-CN': '简体中文' };
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-var RECORD_WIDTH_KEY = 'cpa_usage_audit_record_widths_v1';
+var RECORD_WIDTH_KEY = 'cpa_usage_audit_record_widths_v2';
 var RECORD_MIN_WIDTH = 64, RECORD_MAX_WIDTH = 960;
 function readRecordWidths(count) {
   try {
