@@ -1033,10 +1033,16 @@ func TestDashboardNativeSelectOptionsAndNoVisualShadows(t *testing.T) {
 		"--filter-control-focus: #2563eb;", "--filter-label-color: #52525b;", "--filter-gap: 8px;",
 		`<select id="filterProvider" class="select compact-select"`, `<select id="filterEndpoint" class="select compact-select"`, `<select id="filterModel" class="select compact-select"`, `<select id="filterStatus" class="select compact-select"`,
 		"function populateSelectOptions", "option.textContent = label;", "option.dataset.transient = 'true';", "selectEl.value = selectedValue || '';",
-		"Object.keys(knownMap).sort", "field.addEventListener('change', applyFilters);", "@media (max-width: 359px)",
+		"field.addEventListener('change', applyFilters);", "@media (max-width: 359px)",
 	} {
 		if !strings.Contains(body, required) {
 			t.Errorf("dashboard missing native select contract %q", required)
+		}
+	}
+	populate := mustExtractJSFunc(t, body, "populateSelectOptions")
+	for _, required := range []string{"var keys = Object.keys(knownMap);", "keys.sort(new Intl.Collator(currentLang, { sensitivity: 'base' }).compare);"} {
+		if !strings.Contains(populate, required) {
+			t.Errorf("native select must sort known keys with one base-sensitivity collator for the active locale: missing %q", required)
 		}
 	}
 }
@@ -1074,6 +1080,17 @@ assert(ids.filterProvider.children.filter(o=>o.value==='zeta').length===1,'dedup
 assert(ids.filterProvider.children[1].textContent==='<img src=x onerror=alert(1)>','XSS stays text');
 assert(ids.filterEndpoint.children.map(o=>o.value).join(',')===',direct,warp2','endpoint sorted');
 assert(ids.filterModel.children.map(o=>o.value).join(',')===',m1,m2','model sorted');
+const localizedKeys=['Zulu','äther','Echo','écho','echo','Örebro'];
+const localizedOptions=Object.fromEntries(localizedKeys.map(key=>[key,true]));
+const localizedSelect=node('select');
+for(const locale of ['de','sv']){
+  ctx.currentLang=locale;
+  ctx.populateSelectOptions(localizedSelect,localizedOptions,'All','Echo');
+  const expected=['',...localizedKeys.slice().sort((a,b)=>a.localeCompare(b,locale,{sensitivity:'base'}))];
+  assert(JSON.stringify(localizedSelect.children.map(o=>o.value))===JSON.stringify(expected),'locale sort and stable base-sensitivity ties: '+locale);
+  assert(localizedSelect.value==='Echo','locale change preserves selection');
+}
+ctx.currentLang='ko';
 ctx.extractFilterOptions({by_api_key:[{key:'ClientTest01'},{key:'unknown'},{key:'not a tag'}]}, {records:[{client_key_tag:'ClientTest01'},{client_key_tag:'ClientTest02'}]});
 assert(ids.filterApiKey.children.map(o=>o.value).join(',')===',ClientTest01,ClientTest02,unknown','only valid, distinct tags');
 assert(ids.filterApiKey.children[3].textContent==='미확인','localized unknown key');
@@ -1616,8 +1633,12 @@ func TestDashboardHeadingsAndMetadataNeverClip(t *testing.T) {
 func TestDashboardKPISharedContentDrivenRows(t *testing.T) {
 	body := plugin.DashboardHTML
 	rules := regexp.MustCompile(`(?m)^  +\.kpi-groups(?:, \.skeleton-kpi-groups)?\s*\{([^}]*)\}`).FindAllStringSubmatch(body, -1)
-	if len(rules) != 3 {
-		t.Fatalf("expected desktop, tablet and mobile grid rules, got %d", len(rules))
+	if len(rules) != 4 {
+		t.Fatalf("expected base, tablet, mobile and wide KPI grid rules, got %d", len(rules))
+	}
+	wide := regexp.MustCompile(`(?m)^@media \(min-width: 1100px\)\s*\{\s*(?:/\*[^*]*\*/\s*)?\.kpi-groups, \.skeleton-kpi-groups\s*\{([^}]*)\}`).FindStringSubmatch(body)
+	if len(wide) != 2 || wide[1] != rules[3][1] || strings.TrimSpace(wide[1]) != "grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr);" {
+		t.Error("wide KPI and skeleton must share 2:3:2 columns at 1100px and above")
 	}
 	for _, property := range []string{"display: grid;", "grid-auto-rows: 1fr;"} {
 		if !strings.Contains(rules[0][1], property) {
@@ -1626,7 +1647,7 @@ func TestDashboardKPISharedContentDrivenRows(t *testing.T) {
 	}
 	for _, rule := range rules[1:] {
 		if strings.Contains(rule[1], "grid-auto-rows") {
-			t.Error("tablet/mobile must inherit shared content-driven KPI row sizing")
+			t.Error("responsive KPI rules must inherit shared content-driven row sizing")
 		}
 	}
 	if !strings.Contains(body, "color: var(--text-primary);\n    line-height: 24px;\n    font-variant-numeric: tabular-nums;") {
