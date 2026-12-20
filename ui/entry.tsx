@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { SegmentedControl, SegmentedControlItem } from './vendor/segmented-control';
 import { DatePicker } from './vendor/date-picker';
 import { formatDateKey } from './vendor/calendar';
@@ -97,10 +97,86 @@ function EmptyState({kind, title, hint}: {kind: 'empty'|'loading'; title: string
     {hint ? <span className="empty-state-hint">{hint}</span> : null}
   </div>;
 }
+declare function readRecordWidths(count: number): number[] | null;
+declare function saveRecordWidths(widths: number[] | null): void;
+declare const RECORD_MIN_WIDTH: number, RECORD_MAX_WIDTH: number;
+
+// Keep sizing local to the header: pointer moves must not re-render the record rows.
+function RecordHeader({headers}: {headers: Header[]}) {
+  const row = React.useRef<HTMLTableRowElement>(null);
+  const drag = React.useRef<{id: number; x: number; start: number[]; previous: number[] | null} | null>(null);
+  const [widths, setWidths] = React.useState(() => readRecordWidths(headers.length));
+  const [defaults, setDefaults] = React.useState<number[]>([]);
+  const measure = () => Array.from(row.current!.cells, cell => cell.getBoundingClientRect().width);
+  React.useLayoutEffect(() => {
+    const table = row.current!.closest('table')!;
+    table.classList.toggle('has-widths', !!widths);
+    if (widths) {
+      table.style.setProperty('--record-width', widths.reduce((a,b) => a+b, 0) + 'px');
+      return;
+    }
+    table.style.removeProperty('--record-width');
+    const observer = new ResizeObserver(() => setDefaults(measure()));
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [widths]);
+
+  function resize(start: number[], i: number, delta: number, save: boolean) {
+    const next = start.slice();
+    next[i] = Math.max(RECORD_MIN_WIDTH, Math.min(RECORD_MAX_WIDTH, start[i] + delta));
+    setWidths(next);
+    if (save) saveRecordWidths(next);
+  }
+  function reset() {
+    drag.current = null;
+    setWidths(null);
+    saveRecordWidths(null);
+  }
+  return <>
+    {createPortal(<button type="button" className="btn btn-sm btn-secondary" disabled={!widths} onClick={reset}>
+      {t('records.resetWidths')}
+    </button>, document.getElementById('recordWidthActions')!)}
+    <TableRow ref={row}>{headers.map((h, i) => {
+      const hint = t('records.resize', {column: h.text});
+      return <TableHead key={i} className={h.className} style={{'--column-width': widths && widths[i] + 'px'} as React.CSSProperties}>
+        {h.text}
+        <span className="record-resizer" role="separator" tabIndex={0} aria-orientation="vertical"
+          title={hint} aria-label={hint} aria-valuemin={RECORD_MIN_WIDTH} aria-valuemax={RECORD_MAX_WIDTH}
+          aria-valuenow={Math.round((widths || defaults)[i] || RECORD_MIN_WIDTH)}
+          onPointerDown={e => {
+            if (e.button !== 0 || drag.current) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = {id: e.pointerId, x: e.clientX, start: measure(), previous: widths};
+          }}
+          onPointerMove={e => {
+            const d = drag.current;
+            if (d?.id === e.pointerId) resize(d.start, i, e.clientX - d.x, false);
+          }}
+          onPointerUp={e => {
+            const d = drag.current;
+            if (d?.id !== e.pointerId) return;
+            drag.current = null;
+            if (e.clientX === d.x) setWidths(d.previous);
+            else resize(d.start, i, e.clientX - d.x, true);
+          }}
+          onLostPointerCapture={e => {
+            if (drag.current?.id !== e.pointerId) return;
+            setWidths(drag.current.previous);
+            drag.current = null;
+          }}
+          onKeyDown={e => {
+            if (drag.current || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+            e.preventDefault();
+            resize(measure(), i, e.key === 'ArrowLeft' ? -16 : 16, true);
+          }}/>
+      </TableHead>;
+    })}</TableRow>
+  </>;
+}
 function TableView({tableId, bodyId, label, wrapperClass, headers, rows, emptyText, tableClass}: TableViewProps) {
   return <TableContainer role="region" aria-label={label} className={wrapperClass}>
     <Table id={tableId} className={tableClass}>
-      <TableHeader><TableRow>{headers.map((h, i)=><TableHead key={i} className={h.className}>{h.text}</TableHead>)}</TableRow></TableHeader>
+      <TableHeader>{tableId === 'recordsTable' ? <RecordHeader headers={headers}/> : <TableRow>{headers.map((h, i)=><TableHead key={i} className={h.className}>{h.text}</TableHead>)}</TableRow>}</TableHeader>
       <TableBody id={bodyId}>
         {rows.length ? rows.map(row=><TableRow key={row.key} tabIndex={row.tabIndex} data-index={row.dataIndex} data-row-key={row.key} onClick={row.onClick} onKeyDown={row.onKeyDown}>
           {row.cells.map((cell, i)=><TableCell key={i} colSpan={cell.colSpan} className={cell.className} title={cell.title} data-change-key={cell.changeKey}

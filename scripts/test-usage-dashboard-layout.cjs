@@ -90,6 +90,48 @@ async function preset(page, value, baseline) {
   await stable(page, baseline, `preset ${value}`);
 }
 
+async function recordWidths(page, width) {
+  const handles = page.locator('#recordsTable [role=separator]:visible');
+  assert.equal(await handles.count(), width >= 1200 ? 10 : 0);
+  if (width !== 1280) return;
+  const endpoint = page.locator('#recordsTable th:nth-child(3)');
+  const cell = page.locator('#recordsBody tr:first-child td:nth-child(3)');
+  const handle = endpoint.locator('[role=separator]');
+  const reset = page.locator('#recordWidthActions button');
+  const initial = (await endpoint.boundingBox()).width;
+  const check = async delta => {
+    for (const el of [endpoint, cell]) {
+      const actual = (await el.boundingBox()).width;
+      assert(Math.abs(actual - initial - delta) < 1, `expected endpoint ${initial}+${delta}, got ${actual}`);
+    }
+  };
+  await handle.scrollIntoViewIfNeeded();
+  const box = await handle.boundingBox();
+  await page.mouse.move(box.x + 4, box.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 164, box.y + 12, {steps: 5});
+  await page.mouse.up();
+  await check(160);
+  assert(await page.locator('#recordsTableMount .usage-table-scroll').evaluate(el => el.scrollWidth > el.clientWidth));
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await handle.press('ArrowLeft');
+  await check(144);
+  await page.reload();
+  await page.waitForFunction(() => state.hasLoadedData);
+  await check(144);
+  await page.setViewportSize({width: 412, height: 900});
+  assert.equal(await handles.count(), 0);
+  assert(await reset.isHidden());
+  assert(await endpoint.isHidden());
+  assert((await page.locator('#recordsTable').boundingBox()).width <= 412);
+  await page.setViewportSize({width, height: 900});
+  await handle.press('ArrowRight');
+  await check(160);
+  await reset.click();
+  await check(0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cpa_usage_audit_record_widths_v1')), null);
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.BROWSER_EXECUTABLE || undefined, args: ['--no-sandbox'] });
   try {
@@ -334,6 +376,7 @@ async function preset(page, value, baseline) {
       assert.match(await page.locator('#dialogBody').innerText(), /ClientTest00/);
       assert.equal(await page.locator('#dialogBody .brand-mark[data-brand=claude]').count(), 1);
       await page.keyboard.press('Escape'); await settled(page); await stable(page, baseline, 'record dialog closed');
+      await recordWidths(page, width);
       assert.deepEqual(errors, [], 'no runtime errors');
       if (process.env.SCREENSHOT_DIR) {
         fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });

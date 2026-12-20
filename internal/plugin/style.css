@@ -1903,3 +1903,23 @@ body #recordsBody .badge { display: flex; width: fit-content; }
 @media (min-width: 768px) {
   body #chartArea svg { align-self: start; position: relative; top: round(calc((100% - 135px) / 2), 1px); }
 }
+
+/* Only desktop shows the full ten-column ledger. Ignore saved widths elsewhere. */
+#recordWidthActions, .record-resizer { display: none; }
+@media (min-width: 1200px) {
+  #recordWidthActions { display: flex; margin-left: auto; }
+  #recordWidthActions .btn { height: 28px; min-height: 28px; padding-inline: 8px; font-size: 12px; }
+  #recordsTableMount #recordsTable.has-widths { width: var(--record-width); }
+  #recordsTableMount #recordsTable.has-widths .ui-table-head { width: var(--column-width); }
+  #recordsTable :is(th, td) { overflow: hidden; text-overflow: ellipsis; }
+  .record-resizer {
+    display: block; position: absolute; inset: 0 0 0 auto; width: 8px;
+    cursor: col-resize; touch-action: none; user-select: none;
+  }
+  .record-resizer::after {
+    content: ''; position: absolute; inset: 8px 0 8px auto; width: 1px; background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  }
+  .record-resizer:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
+  .record-resizer:active::after, .record-resizer:focus-visible::after { width: 2px; background: var(--accent-blue); }
+  @media (hover: hover) { .record-resizer:hover::after { width: 2px; background: var(--accent-blue); } }
+}

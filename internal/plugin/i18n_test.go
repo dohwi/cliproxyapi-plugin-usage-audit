@@ -31,7 +31,7 @@ func runDashboardNode(t *testing.T, script string) {
 }
 
 // The dashboard persists the language preference (LANG_PREF_KEY, shared by every dohwi plugin page)
-// and the theme mode (THEME_KEY) in localStorage and, for the current tab only, the management key
+// the theme mode (THEME_KEY) and record column widths in localStorage and, for the current tab only, the management key
 // (sessionStorage, KEY_STORAGE). It may read, never write, the host's own entries (auth key, theme,
 // language). The management key must never be written to localStorage. The keys of the previous
 // "last action wins" model (cpa_plugin_lang, cpa_plugin_lang_host) are gone.
@@ -57,19 +57,19 @@ func TestDashboardStorageContract(t *testing.T) {
 		}
 	}
 	total := strings.Count(script[1], "localStorage")
-	// Exactly five accessors: the language core's lsGet/lsSet wrappers, the theme mode read and
+	// Exactly six accessors: the record widths reset, the language core's lsGet/lsSet wrappers, the theme mode read and
 	// write, and readHostStore(name) for the host's auth/theme entries.
-	allowed := regexp.MustCompile(`localStorage\.(?:getItem\((?:k|THEME_KEY|name)\)|setItem\((?:k, v|THEME_KEY, mode)\))`).FindAllString(script[1], -1)
-	if total != len(allowed) || total != 5 {
-		t.Fatalf("localStorage references = %d (allowed accessors = %d, want exactly 5)", total, len(allowed))
+	allowed := regexp.MustCompile(`localStorage\.(?:removeItem\(RECORD_WIDTH_KEY\)|getItem\((?:k|THEME_KEY|name)\)|setItem\((?:k, v|THEME_KEY, mode)\))`).FindAllString(script[1], -1)
+	if total != len(allowed) || total != 6 {
+		t.Fatalf("localStorage references = %d (allowed accessors = %d, want exactly 6)", total, len(allowed))
 	}
-	// lsSet is only ever called for the plugin's own preference; lsGet only for it and the host language.
+	// Only the plugin's own preferences may be written.
 	sets := regexp.MustCompile(`lsSet\(([A-Z_a-z]+)`).FindAllStringSubmatch(script[1], -1)
-	if len(sets) != 2 || sets[0][1] != "k" || sets[1][1] != "LANG_PREF_KEY" {
-		t.Fatalf("lsSet calls = %v, want only the definition and lsSet(LANG_PREF_KEY", sets)
+	if len(sets) != 3 || sets[0][1] != "k" || sets[1][1] != "RECORD_WIDTH_KEY" || sets[2][1] != "LANG_PREF_KEY" {
+		t.Fatalf("lsSet calls = %v, want only the definition and width/language preferences", sets)
 	}
 	for _, g := range regexp.MustCompile(`lsGet\(([A-Z_a-z]+)`).FindAllStringSubmatch(script[1], -1) {
-		if g[1] != "k" && g[1] != "LANG_PREF_KEY" && g[1] != "HOST_LANG_KEY" {
+		if g[1] != "k" && g[1] != "RECORD_WIDTH_KEY" && g[1] != "LANG_PREF_KEY" && g[1] != "HOST_LANG_KEY" {
 			t.Fatalf("unexpected lsGet(%s)", g[1])
 		}
 	}

@@ -162,6 +162,8 @@ var I18N = {
     'empty.data.hint': '선택한 조건에 맞는 집계가 없습니다.',
     'loading.hint': '잠시만 기다려 주세요.',
     'chart.empty.hint': '기간을 넓히거나 필터를 바꿔 보세요.',
+    'records.resetWidths': '열 너비 초기화',
+    'records.resize': '{column} 열 너비 조절: 드래그 또는 좌우 방향키',
     'records.title': '최근 요청 기록',
     'records.count': '{n}건',
     'records.desc': '최신 20건 · 필터와 더보기로 전체 로그 추적',
@@ -365,6 +367,8 @@ var I18N = {
     'empty.data.hint': 'No aggregates match the selected conditions.',
     'loading.hint': 'Please wait a moment.',
     'chart.empty.hint': 'Try a wider period or different filters.',
+    'records.resetWidths': 'Reset column widths',
+    'records.resize': 'Resize {column}: drag or use the left and right arrow keys',
     'records.title': 'Recent requests',
     'records.count': '{n} records',
     'records.count.one': '1 record',
@@ -569,6 +573,8 @@ var I18N = {
     'empty.data.hint': '没有符合所选条件的统计数据。',
     'loading.hint': '请稍候。',
     'chart.empty.hint': '请尝试扩大时间范围或更改筛选条件。',
+    'records.resetWidths': '重置列宽',
+    'records.resize': '调整{column}列宽：拖动或使用左右方向键',
     'records.title': '最近请求记录',
     'records.count': '{n} 条',
     'records.count.one': '{n} 条',
@@ -636,6 +642,23 @@ var LANGS = ['en', 'ko', 'zh-CN'];
 var LANG_NAMES = { en: 'English', ko: '한국어', 'zh-CN': '简体中文' };
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+var RECORD_WIDTH_KEY = 'cpa_usage_audit_record_widths_v1';
+var RECORD_MIN_WIDTH = 64, RECORD_MAX_WIDTH = 960;
+function readRecordWidths(count) {
+  try {
+    var saved = JSON.parse(lsGet(RECORD_WIDTH_KEY));
+    if (Array.isArray(saved) && saved.length === count && saved.every(function(w) {
+      return Number.isFinite(w) && w >= RECORD_MIN_WIDTH && w <= RECORD_MAX_WIDTH;
+    })) return saved;
+  } catch (e) { /* Use responsive defaults if the preference is damaged. */ }
+  return null;
+}
+function saveRecordWidths(widths) {
+  if (widths) lsSet(RECORD_WIDTH_KEY, JSON.stringify(widths));
+  else try { localStorage.removeItem(RECORD_WIDTH_KEY); } catch (e) {}
+}
+
 function hostDoc() { try { if (window.parent && window.parent !== window) return window.parent.document; } catch (e) {} return null; }
 // hostLangRaw: the console language as the console stores it, '' when unknown.
 // Same-origin parent <html lang> first, then its persisted store: zustand JSON
